@@ -5,7 +5,7 @@ import { leerAjustes } from "@/lib/ajustes";
 import { guardarTextos } from "../../ajustes-actions";
 import { ajustarPuntos } from "../actions";
 import { referidosActivos, puntosReferidos, fechaReferidos, REFERIDOS_DESDE } from "@/lib/referidos";
-import { mesDeRanking, ultimoViernes, cierreISO, textoFecha, premiosRanking, puntosCertificado, puntosFoto, puntosLiquid, puntosLiquidReal, penalTop3, PENAL_DESDE } from "@/lib/ranking";
+import { mesDeRanking, ultimoViernes, cierreISO, textoFecha, premiosRanking, puntosCertificado, puntosFoto, puntosLiquid, puntosLiquidReal, penalTop3, penalPaso, penalMax, PENAL_DESDE } from "@/lib/ranking";
 import CuentaRanking from "@/components/CuentaRanking";
 import { clienteAdmin } from "@/lib/supabase/admin";
 
@@ -39,13 +39,16 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
   const fr = fechaReferidos(aj);
 
   const penal = penalTop3(aj.ranking_penal_top3);
-  const hayPenal = penal > 0 && mes >= PENAL_DESDE;
+  const paso = penalPaso(aj.ranking_penal_paso);
+  const maxPen = penalMax(aj.ranking_penal_max);
+  // El descuento por repetir en el Top 3 es INTERNO: solo lo ve el administrador (los alumnos ven sus puntos ya descontados, sin marca ni aviso).
+  const hayPenal = perm.admin && penal > 0 && mes >= PENAL_DESDE;
   const [r1, r2, r3] = await Promise.all([
     sb.rpc("ranking_mes", { p_mes: mes }),
     sb.rpc("ranking_mes", { p_mes: previo }),
-    hayPenal ? sb.rpc("ranking_penalizados", { p_mes: mes }) : Promise.resolve({ data: [] as { user_id: string }[] }),
+    hayPenal ? sb.rpc("ranking_penalizados_admin", { p_mes: mes }) : Promise.resolve({ data: [] as { user_id: string; pct: number }[] }),
   ]);
-  const penalizados = new Set(((r3.data ?? []) as { user_id: string }[]).map((x) => x.user_id));
+  const penalizados = new Map(((r3.data ?? []) as { user_id: string; pct: number }[]).map((x) => [x.user_id, x.pct] as [string, number]));
   const falta = !!r1.error;
   const filas = (r1.data ?? []) as Fila[];
   const ganadoresPrevio = ((r2.data ?? []) as Fila[]).slice(0, 3);
@@ -137,7 +140,9 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
               <label>Referidos · puntos cuando el referido se activa<input name="ranking_pts_ref" type="number" min={0} max={999} step={1} defaultValue={pr.registro} /></label>
               <label>Referidos · puntos extra cuando pasa a VIP<input name="ranking_pts_ref_vip" type="number" min={0} max={999} step={1} defaultValue={pr.vip} /></label>
               <label>Referidos · máximo de activaciones puntuables por mes<input name="ranking_ref_tope" type="number" min={0} max={999} step={1} defaultValue={pr.tope} /></label>
-              <label>Penalización a quienes fueron Top 3 el mes anterior: % de puntos que se descuenta (0 = sin penalización; rige desde diciembre de 2026)<input name="ranking_penal_top3" type="number" min={0} max={100} step={1} defaultValue={penal} /></label>
+              <label>Descuento interno (no lo ve el alumno) · % de puntos que se descuenta el 1.er mes a quienes terminaron en el Top 3 del mes anterior (0 = sin descuento; rige desde diciembre de 2026)<input name="ranking_penal_top3" type="number" min={0} max={100} step={1} defaultValue={penal} /></label>
+              <label>Descuento interno · % que se suma por cada mes seguido que repite en el Top 3 (con 50 y 10: 50 %, 60 %, 70 %…)<input name="ranking_penal_paso" type="number" min={0} max={100} step={1} defaultValue={paso} /></label>
+              <label>Descuento interno · máximo % que se puede llegar a descontar<input name="ranking_penal_max" type="number" min={0} max={100} step={1} defaultValue={maxPen} /></label>
               <label>Referidos · fecha de inicio (la base de datos usa esta fecha; por defecto {REFERIDOS_DESDE})<input name="referidos_desde" type="date" defaultValue={(aj.referidos_desde ?? "").trim() || REFERIDOS_DESDE} /></label>
               <button className="btn s">Guardar</button>
             </form>
@@ -156,13 +161,13 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
         <section className="box">
           <h2>Top 10</h2>
           {perm.admin && <p className="mu" style={{ margin: "0 0 8px" }}>Toca un nombre para revisar sus publicaciones y respuestas.</p>}
-          {hayPenal && <p className="mu" style={{ margin: "0 0 8px" }}>Quienes terminaron en el Top 3 del mes anterior arrancan este mes con un descuento del {penal} % en sus puntos (se marca con −{penal} %).</p>}
+          {hayPenal && <p className="mu" style={{ margin: "0 0 8px" }}>Solo administradores: quienes terminaron en el Top 3 del mes anterior arrancan con un descuento interno de {penal} % (+{paso} % por cada mes seguido, máx. {maxPen} %); se marca con −X %. Los alumnos no ven este descuento.</p>}
           {top.length === 0 && !falta && <p className="mu">Todavía nadie sumó puntos este mes.{gratis ? "" : " ¡Sé el primero!"}</p>}
           {top.map((f, i) => (
             <div key={f.user_id} className="ses" style={f.user_id === perfil.id ? { background: "var(--sf2)", borderRadius: 12, padding: "12px", borderBottom: 0 } : undefined}>
               <div className="dt" style={{ minWidth: 46 }}>{MEDALLA[i] ?? "#" + (i + 1)}</div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                {perm.admin ? <Link href={"/comunidad/ranking/revisar?u=" + f.user_id + "&m=" + mes} title="Revisar sus publicaciones y respuestas"><b>{f.nombre}</b> 🔍</Link> : <b>{f.nombre}{f.user_id === perfil.id ? " (tú)" : ""}</b>}{flecha(f.user_id)}{penalizados.has(f.user_id) && <span className="rkc dn" title={"Fue Top 3 el mes anterior: −" + penal + " % de sus puntos"}>−{penal} %</span>}
+                {perm.admin ? <Link href={"/comunidad/ranking/revisar?u=" + f.user_id + "&m=" + mes} title="Revisar sus publicaciones y respuestas"><b>{f.nombre}</b> 🔍</Link> : <b>{f.nombre}{f.user_id === perfil.id ? " (tú)" : ""}</b>}{flecha(f.user_id)}{penalizados.has(f.user_id) && <span className="rkc dn" title={"Descuento interno por seguir en el Top 3: −" + penalizados.get(f.user_id) + " % de sus puntos"}>−{penalizados.get(f.user_id)} %</span>}
                 <small className="mu" style={{ display: "block" }}>{f.resultados} resultados · {f.preguntas} preguntas · {f.respuestas} respuestas · {f.utiles} útiles · {f.likes} me gusta{f.certificados ? " · " + f.certificados + (f.certificados === 1 ? " certificado" : " certificados") : ""}{f.referidos ? " · " + f.referidos + (f.referidos === 1 ? " referido" : " referidos") : ""}</small>
               </div>
               <span style={{ textAlign: "right" }}><b style={{ fontSize: 18 }}>{f.puntos} pts</b>{i < 3 && <small className="mu" style={{ display: "block" }}>{premios[i]} USDT</small>}</span>
