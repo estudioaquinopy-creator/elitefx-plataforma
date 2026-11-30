@@ -141,7 +141,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
               <label>Referidos · puntos extra cuando pasa a VIP<input name="ranking_pts_ref_vip" type="number" min={0} max={999} step={1} defaultValue={pr.vip} /></label>
               <label>Referidos · máximo de activaciones puntuables por mes<input name="ranking_ref_tope" type="number" min={0} max={999} step={1} defaultValue={pr.tope} /></label>
               <label>Descuento interno (no lo ve el alumno) · % de puntos que se descuenta el 1.er mes a quienes terminaron en el Top 3 del mes anterior (0 = sin descuento; rige desde diciembre de 2026)<input name="ranking_penal_top3" type="number" min={0} max={100} step={1} defaultValue={penal} /></label>
-              <label>Descuento interno · % que se suma por cada mes seguido que repite en el Top 3 (con 50 y 10: 50 %, 60 %, 70 %…)<input name="ranking_penal_paso" type="number" min={0} max={100} step={1} defaultValue={paso} /></label>
+              <label>Descuento interno · % que se suma por cada mes seguido que repite en el Top 3 (con 80 y 5: 80 %, 85 %, 90 %)<input name="ranking_penal_paso" type="number" min={0} max={100} step={1} defaultValue={paso} /></label>
               <label>Descuento interno · máximo % que se puede llegar a descontar<input name="ranking_penal_max" type="number" min={0} max={100} step={1} defaultValue={maxPen} /></label>
               <label>Referidos · fecha de inicio (la base de datos usa esta fecha; por defecto {REFERIDOS_DESDE})<input name="referidos_desde" type="date" defaultValue={(aj.referidos_desde ?? "").trim() || REFERIDOS_DESDE} /></label>
               <button className="btn s">Guardar</button>

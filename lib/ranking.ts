@@ -55,16 +55,16 @@ export function puntosCertificado(texto: string | undefined | null): number {
   return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 10;
 }
 
-// Descuento INTERNO a quienes terminaron en el Top 3 del mes anterior (no se muestra a los alumnos): el primer mes seguido se descuenta penalTop3 % (por defecto 50),
-// y por cada mes seguido que repiten en el Top 3 se suma penalPaso % (por defecto 10: 50, 60, 70…) hasta penalMax % (por defecto 90). Si un mes no terminan en el Top 3, se corta la racha.
+// Descuento INTERNO a quienes terminaron en el Top 3 del mes anterior (no se muestra a los alumnos): el primer mes seguido se descuenta penalTop3 % (por defecto 80),
+// y por cada mes seguido que repiten en el Top 3 se suma penalPaso % (por defecto 5: 80, 85, 90) hasta penalMax % (por defecto 90). Si un mes no terminan en el Top 3, se corta la racha.
 // El cálculo está en la base (migración 0086, ranking_penalizados). Rige desde el ranking de diciembre de 2026. Estas funciones solo leen los ajustes para el formulario del administrador.
 export const PENAL_DESDE = "2026-12";
 function pctAjuste(texto: string | undefined | null, defecto: number): number {
   const n = /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : defecto;
   return Math.min(100, n);
 }
-export function penalTop3(texto: string | undefined | null): number { return pctAjuste(texto, 50); }
-export function penalPaso(texto: string | undefined | null): number { return pctAjuste(texto, 10); }
+export function penalTop3(texto: string | undefined | null): number { return pctAjuste(texto, 80); }
+export function penalPaso(texto: string | undefined | null): number { return pctAjuste(texto, 5); }
 export function penalMax(texto: string | undefined | null): number { return pctAjuste(texto, 90); }
 
 // Sorteo anual: puntos por boleto (por defecto 50), meses mínimos con puntos (por defecto 6) y premio.

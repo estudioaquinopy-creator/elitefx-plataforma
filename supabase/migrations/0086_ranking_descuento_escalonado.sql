@@ -1,17 +1,17 @@
 -- 0086 · Ranking: descuento INTERNO escalonado para quienes repiten en el Top 3 (no se muestra a los alumnos). Idempotente. Correr después de 0085 (o de 0083).
 -- Regla: quien terminó en el Top 3 del mes anterior arranca el mes con un descuento en sus puntos:
---   1.er mes seguido en el Top 3 → ranking_penal_top3 % (50), 2.º mes seguido → +ranking_penal_paso (10) = 60 %, 3.º → 70 %, y así hasta ranking_penal_max (90).
+--   1.er mes seguido en el Top 3 → ranking_penal_top3 % (80), 2.º mes seguido → +ranking_penal_paso (5) = 85 %, 3.º → 90 %, y así hasta ranking_penal_max (90).
 --   Si un mes NO termina en el Top 3, la racha se corta y el mes siguiente no tiene descuento.
 --   "Terminar en el Top 3" se mide con los puntos YA descontados de ese mes (los que quedaron guardados al cierre).
 --   Rige desde el ranking de diciembre de 2026 (la racha empieza a contarse con el Top 3 de noviembre de 2026).
 -- Cambia: ranking_penalizados ahora devuelve (user_id, pct) y ya no se puede llamar desde el navegador (solo la usan las funciones del ranking);
 --   ranking_penalizados_admin (solo administradores) la usa la pantalla del ranking para marcar el descuento SOLO al administrador.
 --   ranking_mes_calc y ranking_detalle usan el % de cada persona.
--- Ajustes (tabla ajustes, editables por el administrador en la página del ranking): ranking_penal_top3 = 50, ranking_penal_paso = 10, ranking_penal_max = 90.
--- ATENCIÓN: esta migración fija ranking_penal_top3 en 50 (pisa el 20 anterior). Los meses ya cerrados no cambian (el resultado de noviembre ya está guardado).
+-- Ajustes (tabla ajustes, editables por el administrador en la página del ranking): ranking_penal_top3 = 80, ranking_penal_paso = 5, ranking_penal_max = 90.
+-- ATENCIÓN: esta migración fija ranking_penal_top3 en 80 y ranking_penal_paso en 5 (pisa lo anterior). Los meses ya cerrados no cambian (el resultado de noviembre ya está guardado).
 
-insert into public.ajustes (clave, valor) values ('ranking_penal_top3', '50') on conflict (clave) do update set valor = excluded.valor;
-insert into public.ajustes (clave, valor) values ('ranking_penal_paso', '10') on conflict (clave) do nothing;
+insert into public.ajustes (clave, valor) values ('ranking_penal_top3', '80') on conflict (clave) do update set valor = excluded.valor;
+insert into public.ajustes (clave, valor) values ('ranking_penal_paso', '5') on conflict (clave) do update set valor = excluded.valor;
 insert into public.ajustes (clave, valor) values ('ranking_penal_max', '90') on conflict (clave) do nothing;
 
 -- 1) Quién tiene descuento este mes y de cuánto. Cambia el tipo de retorno: se borra y se vuelve a crear.
@@ -20,8 +20,8 @@ create function public.ranking_penalizados(p_mes text) returns table(user_id uui
 language plpgsql volatile security definer set search_path = public as $$
 #variable_conflict use_column
 declare
-  base int := least(100, greatest(0, public.ajuste_num('ranking_penal_top3', 50)));
-  paso int := greatest(0, public.ajuste_num('ranking_penal_paso', 10));
+  base int := least(100, greatest(0, public.ajuste_num('ranking_penal_top3', 80)));
+  paso int := greatest(0, public.ajuste_num('ranking_penal_paso', 5));
   tope int := least(100, greatest(0, public.ajuste_num('ranking_penal_max', 90)));
   prev text; m text; n int; u uuid;
 begin
