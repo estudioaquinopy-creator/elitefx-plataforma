@@ -97,7 +97,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     id: n.id,
     titulo: n.titulo,
     cuerpo: n.cuerpo,
-    enlace: n.enlace || "/inicio",
+    // Avisos viejos (/comunidad#pID) no abrían la publicación: se corrigen a /comunidad?p=ID#pID (los nuevos ya traen la respuesta con &c=).
+    enlace: (n.enlace || "/inicio").replace(/^\/comunidad#p([0-9a-f-]{36})$/i, "/comunidad?p=$1#p$1"),
     fecha: fmt(n.created_at),
     nueva: new Date(n.created_at).getTime() > vistas,
   }));
