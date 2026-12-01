@@ -38,7 +38,7 @@ const LINEAS: { id: string; txt: string; tipos: string[] }[] = [
   { id: "liquid", txt: "Cuenta de Liquid", tipos: ["liquid", "liquidreal"] },
   { id: "ajuste", txt: "Ajustes del administrador", tipos: ["ajuste"] },
   { id: "redondeo", txt: "Redondeo hacia abajo", tipos: ["redondeo"] },
-  { id: "penal", txt: "Penalización del Top 3", tipos: ["penal"] },
+  { id: "penal", txt: "Descuento interno (puesto del mes anterior)", tipos: ["penal"] },
 ];
 
 // Trae filas por id en trozos (una lista larga de ids no cabe en la dirección de la consulta).

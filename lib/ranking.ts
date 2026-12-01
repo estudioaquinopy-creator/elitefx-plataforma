@@ -66,6 +66,8 @@ function pctAjuste(texto: string | undefined | null, defecto: number): number {
 export function penalTop3(texto: string | undefined | null): number { return pctAjuste(texto, 80); }
 export function penalPaso(texto: string | undefined | null): number { return pctAjuste(texto, 5); }
 export function penalMax(texto: string | undefined | null): number { return pctAjuste(texto, 90); }
+export function penal410(texto: string | undefined | null): number { return pctAjuste(texto, 50); }
+export function penal1120(texto: string | undefined | null): number { return pctAjuste(texto, 20); }
 
 // Sorteo anual: puntos por boleto (por defecto 50), meses mínimos con puntos (por defecto 6) y premio.
 export function sorteoCfg(aj: Record<string, string>): { ptsBoleto: number; minMeses: number; premio: string } {
