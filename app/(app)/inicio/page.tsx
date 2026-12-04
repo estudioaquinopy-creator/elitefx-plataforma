@@ -172,9 +172,9 @@ export default async function Inicio({ searchParams }: { searchParams: { sim?: s
           </section>
 
           <section className="box">
-            <div className="hd"><h2>Nuestros brokers</h2></div>
-            <p className="mu">Trabajamos con dos brokers: <b>Valor Markets</b> (prioritario) y <b>Liquid</b> (recomendado). Puedes abrir tu cuenta con cualquiera de los dos, o con ambos, y te acompañamos con soporte personalizado.</p>
-            <Link className="btn bl s" href="/aliados">Ver brokers</Link>
+            <div className="hd"><h2>Nuestro broker</h2></div>
+            <p className="mu">Abre tu cuenta con nuestro broker recomendado, <b>Exness</b>, y te acompañamos con soporte personalizado.</p>
+            <Link className="btn bl s" href="/aliados">Ver broker</Link>
           </section>
         </div>
 

@@ -16,7 +16,7 @@ type M = {
   lecciones_30: number; alumnos_estudian_30: number; top_cursos: { curso: string; lecciones: number }[];
   examenes_30: { intentos: number; aprobados: number }; certificados_30: number;
   publicaciones_30: number; respuestas_30: number; dudas_30: number; dudas_sin_responder: number;
-  visitas_pendientes: number; liquid_pendientes: number; liquid_aprobadas: number;
+  visitas_pendientes: number;
 };
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const SEC: Record<string, string> = { inicio: "Inicio", cursos: "Cursos", calendario: "Calendario", comunidad: "Comunidad", journal: "Journal", noticias: "Noticias", aliados: "Broker", visitas: "Visitas", referidos: "Referidos", perfil: "Perfil", tutoriales: "Tutoriales", otra: "Otras" };
@@ -301,7 +301,6 @@ export default async function Metricas({ searchParams }: { searchParams?: { desd
             <h3>Pendientes del equipo</h3>
             <div className="kp" style={{ marginBottom: 0 }}>
               <Kpi t="Visitas por aprobar" v={m.visitas_pendientes} />
-              <Kpi t="Cuentas de Liquid por revisar" v={m.liquid_pendientes} s={m.liquid_aprobadas + " aprobadas"} />
               <Kpi t="Dudas sin responder" v={m.dudas_sin_responder} />
             </div>
           </section>

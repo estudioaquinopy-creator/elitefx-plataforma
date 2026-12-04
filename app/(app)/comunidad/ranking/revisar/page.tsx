@@ -35,7 +35,7 @@ const LINEAS: { id: string; txt: string; tipos: string[] }[] = [
   { id: "ref", txt: "Referidos activos", tipos: ["ref"] },
   { id: "refvip", txt: "Referidos que pasaron a VIP", tipos: ["refvip"] },
   { id: "foto", txt: "Foto de perfil", tipos: ["foto"] },
-  { id: "liquid", txt: "Cuenta de Liquid", tipos: ["liquid", "liquidreal"] },
+  { id: "liquid", txt: "Cuenta de broker", tipos: ["liquid", "liquidreal"] },
   { id: "ajuste", txt: "Ajustes del administrador", tipos: ["ajuste"] },
   { id: "redondeo", txt: "Redondeo hacia abajo", tipos: ["redondeo"] },
   { id: "penal", txt: "Descuento interno (puesto del mes anterior)", tipos: ["penal"] },
@@ -173,8 +173,8 @@ export default async function Revisar({ searchParams }: { searchParams: { u?: st
     if (b.tipo === "ref") return <p style={{ margin: "6px 0 2px" }}>👥 Referido activo (completó su primera lección): {r.otro}</p>;
     if (b.tipo === "refvip") return <p style={{ margin: "6px 0 2px" }}>⭐ Referido que pasó a VIP: {r.otro}</p>;
     if (b.tipo === "foto") return <p style={{ margin: "6px 0 2px" }}>📸 Foto de perfil subida</p>;
-    if (b.tipo === "liquid") return <p style={{ margin: "6px 0 2px" }}>🏦 Cuenta de Liquid aprobada: {r.otro}</p>;
-    return <p style={{ margin: "6px 0 2px" }}>🏦 Cuenta de Liquid operando en real: {r.otro}</p>;
+    if (b.tipo === "liquid") return <p style={{ margin: "6px 0 2px" }}>🏦 Cuenta de broker aprobada: {r.otro}</p>;
+    return <p style={{ margin: "6px 0 2px" }}>🏦 Cuenta de broker operando en real: {r.otro}</p>;
   };
   const etiqueta = (b: Bloque) => {
     if (b.kind === "pub") return CANAL[b.tipo] ?? b.tipo;

@@ -47,7 +47,7 @@ export default function FormVisita({ action, fechas, horas, temas, ocupadas, vir
         </select>
       </label>
       <label>Cuéntanos más{tema === "Otro" ? "" : " (opcional)"}
-        <textarea name="detalle" rows={3} maxLength={600} placeholder={virtual ? "Ej.: quiero revisar mi operativa de la semana y resolver dudas de la estrategia." : "Ej.: quiero cargar mi cuenta de Liquid y dejar MetaTrader listo con mis indicadores."} required={tema === "Otro"} />
+        <textarea name="detalle" rows={3} maxLength={600} placeholder={virtual ? "Ej.: quiero revisar mi operativa de la semana y resolver dudas de la estrategia." : "Ej.: quiero abrir mi cuenta en el broker y dejar MetaTrader listo con mis indicadores."} required={tema === "Otro"} />
       </label>
       <BotonEnvio className="btn" enviando="Enviando…">{virtual ? "Solicitar reunión virtual" : "Solicitar visita"}</BotonEnvio>
     </form>

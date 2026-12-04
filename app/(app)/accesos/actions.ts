@@ -278,59 +278,6 @@ export async function alternarAnclaje(formData: FormData) {
   redirect(volver);
 }
 
-// Aprueba o rechaza el número de cuenta de Liquid de un alumno (después de comprobar a mano que es cliente nuestro).
-export async function revisarLiquid(formData: FormData) {
-  await soloAdmin();
-  const yo = await perfilActual();
-  const uid = String(formData.get("id") ?? "");
-  const decision = String(formData.get("decision") ?? "");
-  const nota = String(formData.get("nota") ?? "").trim().slice(0, 200);
-  if (!/^[0-9a-f-]{36}$/i.test(uid) || !["aprobar", "rechazar"].includes(decision)) redirect("/accesos/liquid");
-  const sb = createClient();
-  const { data: ant } = await sb.from("liquid_cuentas").select("estado, cuenta, user_id").eq("id", uid).maybeSingle();
-  const a = ant as { estado: string; cuenta: string; user_id: string } | null;
-  if (!a) redirect("/accesos/liquid");
-  if (decision === "aprobar" && a.estado === "aprobado") redirect("/accesos/liquid");
-  const estado = decision === "aprobar" ? "aprobado" : "rechazado";
-  const { error } = await sb.from("liquid_cuentas").update({ estado, revisado_at: new Date().toISOString(), revisado_por: yo.id, nota }).eq("id", uid);
-  if (error) fallo("/accesos/liquid", "No se pudo guardar: " + error.message);
-  await registrar("liquid", a.user_id, (estado === "aprobado" ? "Aprobó" : "Rechazó") + " la cuenta de Liquid " + a.cuenta + (nota ? " (" + nota + ")" : ""));
-  revalidatePath("/accesos/liquid");
-  aviso("/accesos/liquid", estado === "aprobado" ? "Cuenta aprobada: ya suma sus puntos." : "Cuenta rechazada.");
-}
-
-// Procesa el CSV de clientes de Liquid: (1) aprueba las cuentas pendientes cuyo número aparece en la columna "account";
-// (2) en las cuentas aprobadas, si "reward" es mayor a 0 (opera en real) marca la fecha para sumar los puntos extra (una sola vez).
-function numero(t: string): number {
-  let x = t.replace(/[^0-9.,-]/g, "");
-  if (x.includes(",") && x.includes(".")) x = x.lastIndexOf(",") > x.lastIndexOf(".") ? x.replace(/\./g, "").replace(",", ".") : x.replace(/,/g, "");
-  else if (x.includes(",")) x = /,\d{1,2}$/.test(x) ? x.replace(",", ".") : x.replace(/,/g, "");
-  const n = Number(x);
-  return Number.isFinite(n) ? n : 0;
-}
-
-export async function aprobarPorCsv(formData: FormData) {
-  await soloAdmin();
-  const yo = await perfilActual();
-  void yo;
-  let lista: unknown;
-  try { lista = JSON.parse(String(formData.get("cuentas") ?? "[]")); } catch { lista = null; }
-  if (!Array.isArray(lista) || lista.length === 0) fallo("/accesos/liquid", "No se pudo leer el CSV.");
-  const datos = (lista as unknown[])
-    .map((f) => (Array.isArray(f) ? { c: String(f[0] ?? "").trim(), r: numero(String(f[1] ?? "")) } : null))
-    .filter((x): x is { c: string; r: number } => !!x && x.c !== "" && x.c.length <= 60);
-  if (datos.length === 0) fallo("/accesos/liquid", "El CSV no tiene cuentas en la columna elegida.");
-  const sb = createClient();
-  // Guarda las cuentas del CSV (se suman a las de CSV anteriores) y compara TODAS las pendientes y aprobadas.
-  const { data, error } = await sb.rpc("liquid_cargar_csv", { p_datos: datos });
-  if (error) fallo("/accesos/liquid", "No se pudo procesar el CSV (¿corriste la migración 0034?): " + error.message);
-  const r = ((data ?? [])[0] ?? { aprobadas: 0, reales: 0, total: 0 }) as { aprobadas: number; reales: number; total: number };
-  const { count: pend } = await sb.from("liquid_cuentas").select("id", { count: "exact", head: true }).eq("estado", "pendiente");
-  await registrar("liquid", null, "CSV de Liquid (" + datos.length + " filas): " + r.aprobadas + " cuentas aprobadas, " + r.reales + " con puntos por operar en real; base guardada: " + r.total + " cuentas");
-  revalidatePath("/accesos/liquid");
-  aviso("/accesos/liquid", r.aprobadas + " cuenta(s) aprobada(s) y " + r.reales + " con puntos extra por operar en real; " + (pend ?? 0) + " siguen pendientes. Base guardada: " + r.total + " cuentas.");
-}
-
 // Enlace de registro para ex alumnos (gratuito alumno): generar uno nuevo invalida el anterior; desactivar lo deja sin efecto.
 export async function codigoEnlaceAlumno(f: FormData) {
   await soloAdmin();

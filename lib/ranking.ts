@@ -38,15 +38,6 @@ export function premiosRanking(texto: string | undefined | null): number[] {
   return [p[0] ?? 200, p[1] ?? 100, p[2] ?? 50];
 }
 
-// Puntos que suma cada certificado (por defecto 10; se cambia con el ajuste "ranking_pts_certificado").
-export function puntosLiquidReal(texto: string | undefined | null): number {
-  return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 0; // ya no se usa: la cuenta aprobada da todos los puntos
-}
-
-export function puntosLiquid(texto: string | undefined | null): number {
-  return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 20;
-}
-
 export function puntosFoto(texto: string | undefined | null): number {
   return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 5;
 }
