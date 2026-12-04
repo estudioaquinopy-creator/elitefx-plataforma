@@ -157,7 +157,6 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
       <div className="chips">
         <Link href={"/comunidad/ranking?m=" + previo} className="chip">← {nombreMes(previo)}</Link>
         <span className="chip on">{nombreMes(mes)}</span>
-        <Link href="/comunidad/ranking/anual" className="chip">🏅 Ranking anual y sorteo</Link>
         {!esActual && <Link href={"/comunidad/ranking?m=" + sumaMes(mes, 1)} className="chip">{nombreMes(sumaMes(mes, 1))} →</Link>}
       </div>
 
