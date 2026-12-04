@@ -25,7 +25,7 @@ export default function Shell({ items, nombre, email, iniciales, avatar, notifs,
             </svg></span>
             <span className="nl" style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
               {it.label}
-              <small style={{ fontSize: 11, opacity: 0.8 }}>Desde el {it.soon}</small>
+              <small style={{ fontSize: 11, opacity: 0.8 }}>{it.soon === "Próximamente" ? it.soon : "Desde el " + it.soon}</small>
             </span>
           </div>
         ) : (
