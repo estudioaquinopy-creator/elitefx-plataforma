@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { perfilActual, hoyPY, vipVigente } from "@/lib/sesion";
-import { HORAS, TEMAS, proximosMiercoles, visitaVigente, fechaLarga, horaCorta, whatsapp } from "@/lib/visitas";
+import { HORAS, TEMAS, proximosDias, visitaVigente, fechaLarga, horaCorta, whatsapp } from "@/lib/visitas";
 import { agendarVisita, cancelarVisita, revisarVisita, proponerHorario, responderPropuesta, marcarResultado, resenarVisita } from "./actions";
 import { leerAjustes } from "@/lib/ajustes";
 import FormVisita from "@/components/FormVisita";
@@ -120,7 +120,7 @@ export default async function Visitas({ searchParams }: { searchParams: { ok?: s
               <form action={proponerHorario} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 8 }}>
                 <input type="hidden" name="id" value={v.id} />
                 <select name="fecha" defaultValue={v.fecha} aria-label="Nuevo día" required>
-                  {proximosMiercoles(hoy).map((f) => <option key={f} value={f}>{cap(fechaLarga(f))}</option>)}
+                  {proximosDias(hoy).map((f) => <option key={f} value={f}>{cap(fechaLarga(f))}</option>)}
                 </select>
                 <select name="hora" defaultValue="" aria-label="Nuevo horario" required>
                   <option value="" disabled>Nuevo horario…</option>
@@ -143,7 +143,7 @@ export default async function Visitas({ searchParams }: { searchParams: { ok?: s
     return (
       <>
         <h1>Visitas y reuniones virtuales</h1>
-        <p className="sub">Solicitudes de los miembros VIP, en una sola agenda. Solo miércoles de 8:00 a 17:00. Oficina: una sola persona por horario, y debes elegir quién la recibe. Virtual: la persona elige al educador y tú pegas el enlace de Google Meet al aprobar. Una vez aprobada, ese educador queda ocupado a esa hora (sea visita o reunión). Al aprobar o rechazar, la persona recibe el aviso en sus notificaciones.</p>
+        <p className="sub">Solicitudes de los miembros VIP, en una sola agenda. Miércoles, jueves y viernes de 8:00 a 17:00. Oficina: una sola persona por horario, y debes elegir quién la recibe. Virtual: la persona elige al educador y tú pegas el enlace de Google Meet al aprobar. Una vez aprobada, ese educador queda ocupado a esa hora (sea visita o reunión). Al aprobar o rechazar, la persona recibe el aviso en sus notificaciones.</p>
         {msgs}
         <section className="box">
           <h2>Por aprobar ({pend.length})</h2>
@@ -200,11 +200,11 @@ export default async function Visitas({ searchParams }: { searchParams: { ok?: s
   const ultima = mis.find((v) => v.estado === "rechazada" && v.revisado_at && Date.now() - new Date(v.revisado_at).getTime() < 14 * 86400000);
   const rechazadaReciente = !activa && ultima && mis[0]?.id === ultima.id ? ultima : undefined;
   const ocupadas = ((rOc.data ?? []) as { fecha: string; hora: string }[]).map((o) => o.fecha + " " + horaCorta(o.hora));
-  const fechas = proximosMiercoles(hoy).map((f) => ({ v: f, t: cap(fechaLarga(f)) }));
+  const fechas = proximosDias(hoy).map((f) => ({ v: f, t: cap(fechaLarga(f)) }));
   return (
     <>
       <h1>Agendar visita</h1>
-      <p className="sub">Visita nuestras oficinas o reúnete de forma virtual con uno de nuestros educadores para resolver tus dudas, cargar brokers, configurar MetaTrader o revisar cualquier pregunta sobre la estrategia. Atendemos solo los <b>miércoles de 8:00 a 17:00</b> y cada solicitud se confirma manualmente.</p>
+      <p className="sub">Visita nuestras oficinas o reúnete de forma virtual con uno de nuestros educadores para resolver tus dudas, cargar brokers, configurar MetaTrader o revisar cualquier pregunta sobre la estrategia. Atendemos los <b>miércoles, jueves y viernes de 8:00 a 17:00</b> y cada solicitud se confirma manualmente.</p>
       {msgs}
       {activa?.estado === "aprobada" && (
         <section className="box" style={{ borderColor: "var(--go)" }}>

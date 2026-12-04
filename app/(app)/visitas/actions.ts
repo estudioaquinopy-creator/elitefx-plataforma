@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { perfilActual } from "@/lib/sesion";
 import { registrar } from "@/lib/auditoria";
 import { fallo, aviso } from "@/lib/subida";
-import { HORAS, TEMAS, horaCorta, fechaLarga, esEducador } from "@/lib/visitas";
+import { HORAS, TEMAS, horaCorta, fechaLarga, esEducador, esDiaVisita } from "@/lib/visitas";
 import { redirect } from "next/navigation";
 
 export async function agendarVisita(f: FormData) {
@@ -14,7 +14,7 @@ export async function agendarVisita(f: FormData) {
   const hora = String(f.get("hora") ?? "");
   const tema = String(f.get("tema") ?? "");
   const detalle = String(f.get("detalle") ?? "").trim().slice(0, 600);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || new Date(fecha + "T12:00:00Z").getUTCDay() !== 3) fallo("/visitas", "Solo se puede agendar los miércoles.");
+  if (!esDiaVisita(fecha)) fallo("/visitas", "Solo se puede agendar los miércoles, jueves y viernes.");
   if (!HORAS.includes(hora)) fallo("/visitas", "Elige un horario entre las 8:00 y las 17:00.");
   if (!TEMAS.includes(tema)) fallo("/visitas", "Elige el tema de la visita.");
   if (tema === "Otro" && detalle.length < 5) fallo("/visitas", "Cuéntanos brevemente qué quieres tratar.");
@@ -85,7 +85,7 @@ export async function proponerHorario(f: FormData) {
   const nota = String(f.get("nota") ?? "").trim().slice(0, 200);
   const enlace = String(f.get("enlace") ?? "").trim().slice(0, 300);
   if (!/^[0-9a-f-]{36}$/i.test(id)) fallo("/visitas", "Datos no válidos.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || new Date(fecha + "T12:00:00Z").getUTCDay() !== 3) fallo("/visitas", "El nuevo día debe ser miércoles.");
+  if (!esDiaVisita(fecha)) fallo("/visitas", "El nuevo día debe ser miércoles, jueves o viernes.");
   if (!HORAS.includes(hora)) fallo("/visitas", "Elige el nuevo horario.");
   if (!/^[0-9a-f-]{36}$/i.test(encargadoId)) fallo("/visitas", "Elige quién va a recibir a la persona.");
   const sb = createClient();

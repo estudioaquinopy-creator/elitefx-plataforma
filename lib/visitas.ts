@@ -1,14 +1,19 @@
-// Visitas a las oficinas: solo miércoles, turnos de 1 hora entre las 8:00 y las 17:00 (el último empieza a las 16:00).
+// Visitas a las oficinas y reuniones virtuales: miércoles, jueves y viernes, turnos de 1 hora entre las 8:00 y las 17:00 (el último empieza a las 16:00).
 export const HORAS = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"];
 export const TEMAS = ["Cargar brokers", "Configurar MetaTrader", "Dudas de la estrategia", "Revisar mi operativa", "Otro"];
 
-// Próximos miércoles a partir de mañana (hoy = "YYYY-MM-DD" hora de Paraguay).
-export function proximosMiercoles(hoy: string, n = 8): string[] {
+// Días de atención (getUTCDay): 3 = miércoles, 4 = jueves, 5 = viernes. Si cambias esto, cambia también el check `visitas_dias` de la base (migración 0090).
+export const DIAS_VISITA = [3, 4, 5];
+export const TXT_DIAS_VISITA = "miércoles, jueves y viernes";
+export const esDiaVisita = (fecha: string) => /^\d{4}-\d{2}-\d{2}$/.test(fecha) && DIAS_VISITA.includes(new Date(fecha + "T12:00:00Z").getUTCDay());
+
+// Próximos días de atención a partir de mañana (hoy = "YYYY-MM-DD" hora de Paraguay): n fechas (8 semanas ≈ 24).
+export function proximosDias(hoy: string, n = 24): string[] {
   const [y, m, d] = hoy.split("-").map(Number);
   const out: string[] = [];
   for (let i = 1; out.length < n && i < 120; i++) {
     const dt = new Date(Date.UTC(y, m - 1, d + i));
-    if (dt.getUTCDay() === 3) out.push(dt.toISOString().slice(0, 10));
+    if (DIAS_VISITA.includes(dt.getUTCDay())) out.push(dt.toISOString().slice(0, 10));
   }
   return out;
 }

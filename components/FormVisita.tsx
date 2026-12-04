@@ -30,7 +30,7 @@ export default function FormVisita({ action, fechas, horas, temas, ocupadas, vir
           </select>
         </label>
       )}
-      <label>Día (solo miércoles)
+      <label>Día (miércoles, jueves o viernes)
         <select name="fecha" value={fecha} onChange={(e) => { setFecha(e.target.value); setHora(""); }} required>
           {fechas.map((f) => <option key={f.v} value={f.v}>{f.t}</option>)}
         </select>
