@@ -1,8 +1,11 @@
 import { perfilActual } from "@/lib/sesion";
+import { WHATSAPP_VENTAS } from "@/lib/sorpresa";
 
 export const dynamic = "force-dynamic";
 
 // Copy trading: anuncio con fecha de inicio y tres modos. Las cifras son OBJETIVOS (no garantizados); el riesgo asumido es el que el dueño indicó para cada modo.
+// Botón de WhatsApp (mismo número de ventas; el enlace con wa.me/WHATSAPP_VENTAS también cuenta como Lead en Meta y GA).
+const WA = (modo?: string) => `https://wa.me/${WHATSAPP_VENTAS}?text=${encodeURIComponent(modo ? `Hola, quiero más información sobre el copy trading (${modo.toLowerCase()}).` : "Hola, quiero más información sobre el copy trading.")}`;
 const INICIO = "Miércoles 9 de diciembre";
 const MODOS = [
   { nombre: "Modo agresivo", desde: "US$ 100", rend: "70 % a 100 %", riesgo: "70 % a 100 %", nota: "Mayor potencial de ganancia y también el mayor riesgo para tu cuenta." },
@@ -22,6 +25,7 @@ export default async function CopyTrading() {
         <p className="mu" style={{ margin: 0, lineHeight: 1.6 }}>
           Muy pronto podrás copiar las operaciones de nuestro equipo directamente en tu cuenta. Arrancamos el <b>{INICIO}</b> con tres modos, según el capital con el que quieras empezar y el riesgo que quieras asumir.
         </p>
+        <a className="btn" href={WA()} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 16 }}>Pedir información por WhatsApp</a>
       </section>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14, maxWidth: 960, margin: "0 auto" }}>
@@ -34,7 +38,8 @@ export default async function CopyTrading() {
             <p style={{ margin: "2px 0 12px", fontSize: 20, fontWeight: 700 }}>{m.rend} mensual</p>
             <p className="mu" style={{ margin: 0 }}>Riesgo asumido en la cuenta</p>
             <p style={{ margin: "2px 0 14px", fontSize: 20, fontWeight: 700 }}>hasta {m.riesgo.split(" a ")[1]} mensual</p>
-            <p className="mu" style={{ margin: 0, lineHeight: 1.5, fontSize: 14 }}>{m.nota}</p>
+            <p className="mu" style={{ margin: "0 0 16px", lineHeight: 1.5, fontSize: 14 }}>{m.nota}</p>
+            <a className="btn" href={WA(m.nombre)} target="_blank" rel="noopener noreferrer">Quiero más información</a>
           </section>
         ))}
       </div>
