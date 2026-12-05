@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { perfilActual } from "@/lib/sesion";
+import { createClient } from "@/lib/supabase/server";
 import { WHATSAPP_VENTAS } from "@/lib/sorpresa";
 import { EXNESS_URL } from "@/lib/exness";
 import { COPY_INICIO } from "@/lib/copyTrading";
@@ -16,20 +18,17 @@ const MODOS = [
 ];
 
 export default async function CopyTrading() {
-  await perfilActual();
+  const perfil = await perfilActual();
+  // Tutorial "¿Qué es el copy trading?": se busca en Tutoriales por el título (que incluya "copy").
+  const { data: tuts } = await createClient().from("tutoriales").select("id, titulo").order("created_at", { ascending: false });
+  const sinTildes = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const tutorial = ((tuts ?? []) as { id: string; titulo: string }[]).find((t) => /copy/.test(sinTildes(t.titulo)));
   return (
     <>
       <h1>Copy trading</h1>
-      <section className="box" style={{ textAlign: "center", padding: "36px 20px", maxWidth: 640, margin: "0 auto 18px" }}>
-        <img src="/copy-trading.jpg" alt="Vista previa borrosa de una curva de resultados" style={{ width: "100%", height: "auto", borderRadius: 14, marginBottom: 20, display: "block" }} />
+      <section className="box" style={{ textAlign: "center", padding: "28px 20px", maxWidth: 640, margin: "0 auto 18px" }}>
         <span className="pill" style={{ display: "inline-block", marginBottom: 8 }}>Falta para el inicio</span>
         <CuentaCopy inicio={COPY_INICIO} />
-        <div style={{ height: 14 }} />
-        <h2 style={{ margin: "0 0 10px" }}>Estamos preparando el mejor servicio de copy trading</h2>
-        <p className="mu" style={{ margin: 0, lineHeight: 1.6 }}>
-          Muy pronto podrás copiar las operaciones de nuestro equipo directamente en tu cuenta. Tendremos tres modos, según el capital con el que quieras empezar y el riesgo que quieras asumir.
-        </p>
-        <a className="btn" href={WA()} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>Pedir información por WhatsApp</a>
       </section>
 
       <section className="box" style={{ maxWidth: 960, margin: "0 auto 18px", padding: "22px 20px" }}>
@@ -38,6 +37,13 @@ export default async function CopyTrading() {
         <p className="mu" style={{ margin: "0 0 14px", lineHeight: 1.6 }}>Es el requisito principal para participar del copy trading: necesitas tener una cuenta de Exness, creada con nuestro enlace de referido y con la verificación de identidad completa.</p>
         <a className="btn" href={EXNESS_URL} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Abrir cuenta en Exness</a>
         <p className="mu" style={{ margin: "14px 0 0" }}>Los siguientes pasos los iremos agregando aquí.</p>
+      </section>
+
+      <section className="box" style={{ maxWidth: 960, margin: "0 auto 18px", padding: "22px 20px" }}>
+        <h2 style={{ margin: "0 0 8px" }}>¿Qué es el copy trading?</h2>
+        <p className="mu" style={{ margin: "0 0 14px", lineHeight: 1.6 }}>Mira el tutorial para entender cómo funciona antes de empezar.</p>
+        <Link className="btn g" href={tutorial ? "/tutoriales?v=" + tutorial.id : "/tutoriales"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>▶ Ver el tutorial</Link>
+        {perfil.rol === "admin" && !tutorial && <small className="mu" style={{ display: "block", marginTop: 8 }}>Para activar este botón, sube el video en Tutoriales con un título que incluya "copy trading".</small>}
       </section>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14, maxWidth: 960, margin: "0 auto" }}>
