@@ -35,7 +35,7 @@ export default async function CopyTrading() {
         <h2 style={{ margin: "0 0 12px" }}>Cómo participar</h2>
         <p style={{ margin: "0 0 6px" }}><b>Paso 1 · Cuenta de Exness verificada con nuestro enlace de referido.</b></p>
         <p className="mu" style={{ margin: "0 0 14px", lineHeight: 1.6 }}>Es el requisito principal para participar del copy trading: necesitas tener una cuenta de Exness, creada con nuestro enlace de referido y con la verificación de identidad completa.</p>
-        <a className="btn" href={EXNESS_URL} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Abrir cuenta en Exness</a>
+        <a className="btn" href={EXNESS_URL} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#FFD400", backgroundImage: "none", color: "#111", fontWeight: 800, boxShadow: "0 4px 14px rgba(255,212,0,.35)" }}>Abrir cuenta en Exness</a>
         <p className="mu" style={{ margin: "14px 0 0" }}>Los siguientes pasos los iremos agregando aquí.</p>
       </section>
 
