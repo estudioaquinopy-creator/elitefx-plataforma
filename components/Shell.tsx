@@ -3,8 +3,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Cabecera, { type Notif } from "./Cabecera";
+import CuentaCopy from "./CuentaCopy";
 
-type Item = { href: string; label: string; lock: boolean; icon: string; soon?: string; aviso?: { texto: string; tipo: "ok" | "no" } };
+type Item = { href: string; label: string; lock: boolean; icon: string; soon?: string; cuenta?: string; aviso?: { texto: string; tipo: "ok" | "no" } };
 
 type Props = { items: Item[]; nombre: string; email: string; iniciales: string; avatar?: string; notifs: Notif[]; noLeidas: number; real: boolean; vista: string; enLinea?: React.ReactNode; children: React.ReactNode };
 
@@ -41,7 +42,12 @@ export default function Shell({ items, nombre, email, iniciales, avatar, notifs,
             <span className="ni"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={it.icon} />
             </svg></span>
-            <span className="nl">{it.label}</span>
+            {it.cuenta ? (
+              <span className="nl" style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+                {it.label}
+                <CuentaCopy inicio={it.cuenta} compacto />
+              </span>
+            ) : <span className="nl">{it.label}</span>}
             {it.lock && <span className="pill">Miembros</span>}
             {it.aviso && <span className={it.aviso.tipo === "ok" ? "pill ok" : "pill st-vencido"} style={{ marginLeft: "auto" }}>{it.aviso.texto}</span>}
           </Link>

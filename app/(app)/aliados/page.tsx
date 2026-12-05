@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EXNESS_URL } from "@/lib/exness";
 import { perfilActual } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 import { leerAjustes } from "@/lib/ajustes";
@@ -7,7 +8,6 @@ import { guardarTextos } from "../ajustes-actions";
 export const dynamic = "force-dynamic";
 
 // El único broker es Exness (enlace de afiliado). Los demás brokers y el registro de cuentas se quitaron (diciembre de 2026).
-const EXNESS_URL = "https://one.toexness.com/boarding/sign-up/824658/a/qxn85442w6?lng=es";
 
 export default async function Aliados() {
   const perfil = await perfilActual();
