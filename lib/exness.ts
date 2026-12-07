@@ -15,13 +15,14 @@ export function sumarMeses(base: string, n: number): string {
 }
 
 // ¿Esta persona debe validar su cuenta de Exness antes de usar la plataforma? (migración 0091)
-// - Solo gratuitos (nuevos y alumnos); no el administrador ni su modo alumno, ni VIP vigente, ni prueba VIP.
+// - Solo gratuitos (nuevos y alumnos, y quien ya fue VIP y venció); no el administrador ni su modo alumno, ni VIP vigente, ni prueba VIP.
 // - TODOS los gratuitos (existentes y nuevos) pasan por la pantalla, siempre que entran. "Existente" (registrado antes de `exness_desde`) solo cambia el texto: habla de la oferta hasta `exness_oferta_hasta`.
 // - Interruptor de emergencia: ajuste `exness_obligatorio` = 0. Sin la migración (columna ausente) no se pide nada.
 export function exnessPendiente(p: Perfil, aj: Record<string, string>): { pendiente: boolean; existente: boolean } {
   const no = { pendiente: false, existente: false };
   if (p.rol === "admin" || p.vista) return no;
-  if (p.exness_verificado_at === undefined || p.exness_verificado_at) return no;
+  if (p.exness_verificado_at === undefined) return no; // migración 0091 sin correr
+  // Sin excepción por haber validado antes: cuando vence el VIP (también el del premio) vuelve a ser gratuito y la pantalla reaparece.
   if (p.plan !== "gratis" || p.prueba_hasta) return no;
   if (aj.exness_obligatorio === "0") return no;
   const desde = aj.exness_desde ? new Date(aj.exness_desde).getTime() : NaN;

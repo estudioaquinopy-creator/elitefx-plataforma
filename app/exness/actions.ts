@@ -9,11 +9,10 @@ import { sumarMeses } from "@/lib/exness";
 export type ResultadoExness = { ok: boolean; mensaje: string };
 
 // Valida el correo de Exness de la persona: tiene que ser cliente nuestro (afiliado) y haber hecho el primer depósito.
-// Si cumple, pasa a VIP por `exness_vip_meses` (3) y, si no era alumno, recibe además `exness_plataforma_meses` (12) de acceso a los cursos.
+// Si cumple, pasa a VIP por `exness_vip_meses` (3); al vencer vuelve a aparecer y, si sigue siendo cliente, se renueva otro período y, si no era alumno, recibe además `exness_plataforma_meses` (12) de acceso a los cursos.
 export async function verificarExness(_prev: ResultadoExness | null, f: FormData): Promise<ResultadoExness> {
   const yo = await perfilActual();
   if (yo.rol === "admin") return { ok: false, mensaje: "El administrador no necesita validar su cuenta." };
-  if (yo.exness_verificado_at) return { ok: true, mensaje: "Tu cuenta ya está validada." };
   if (yo.plan !== "gratis") return { ok: true, mensaje: "Ya tienes acceso VIP." };
   const email = String(f.get("correo") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) return { ok: false, mensaje: "Escribe un correo válido: el que usaste para crear tu cuenta de Exness." };
@@ -43,8 +42,9 @@ export async function verificarExness(_prev: ResultadoExness | null, f: FormData
     return { ok: false, mensaje: "Encontramos tu cuenta, pero todavía no figura el depósito mínimo de US$ 100. Cuando lo hagas vuelve a intentarlo (puede tardar unas horas en reflejarse)." };
   }
 
-  // Una cuenta de Exness solo sirve para UNA cuenta de la plataforma.
-  const { error: eV } = await adm.from("exness_verificaciones").insert({ user_id: yo.id, email, client_uid: afil.clientUid, cuentas: afil.cuentas.join(","), ftd_amount: cli.ftdAmount });
+  // Una cuenta de Exness solo sirve para UNA cuenta de la plataforma (quien ya validó antes puede volver a validar la suya al vencer su VIP).
+  const primera = !yo.exness_verificado_at;
+  const { error: eV } = await adm.from("exness_verificaciones").upsert({ user_id: yo.id, email, client_uid: afil.clientUid, cuentas: afil.cuentas.join(","), ftd_amount: cli.ftdAmount }, { onConflict: "user_id" });
   if (eV) {
     if (eV.code === "23505") return { ok: false, mensaje: "Esa cuenta de Exness ya fue validada en otra cuenta de la plataforma. Si es un error, escríbenos por WhatsApp." };
     return { ok: false, mensaje: "No se pudo guardar la validación (¿corriste la migración 0091?)." };
@@ -58,11 +58,11 @@ export async function verificarExness(_prev: ResultadoExness | null, f: FormData
     vence: sumarMeses(hoy, mesesVip),
     exness_email: email,
     exness_verificado_at: new Date().toISOString(),
-    exness_era_alumno: eraAlumno,
-    plataforma_hasta: eraAlumno ? null : sumarMeses(hoy, mesesPlat),
+    // El año de cursos y la marca de "ya era alumno" se fijan solo la PRIMERA vez; las renovaciones solo extienden el VIP.
+    ...(primera ? { exness_era_alumno: eraAlumno, plataforma_hasta: eraAlumno ? null : sumarMeses(hoy, mesesPlat) } : {}),
   }).eq("id", yo.id);
   if (error) {
-    await adm.from("exness_verificaciones").delete().eq("user_id", yo.id); // para que pueda reintentar
+    if (primera) await adm.from("exness_verificaciones").delete().eq("user_id", yo.id); // para que pueda reintentar
     return { ok: false, mensaje: "No se pudo activar tu acceso: " + error.message };
   }
   return { ok: true, mensaje: "¡Listo! Tu cuenta de Exness quedó validada y ya tienes acceso VIP." };

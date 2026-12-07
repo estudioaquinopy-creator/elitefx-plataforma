@@ -21,7 +21,12 @@ export default async function Exness() {
     <main className="center">
       <div className="card">
         <div className="logo"><img src="/logo-elitefx.png" alt="ELITE FX · Trading de Alta Precisión" /></div>
-        {oferta ? (
+        {perfil.exness_verificado_at ? (
+          <>
+            <h1>Renueva tu acceso VIP</h1>
+            <p className="sub">Tu acceso VIP venció. Para renovarlo, vuelve a validar tu cuenta de Exness: escribe el correo con el que la creaste y, si sigues siendo cliente nuestro, te damos otros <b>{meses} meses de VIP</b>.</p>
+          </>
+        ) : oferta ? (
           <>
             <h1>¿Ya eres cliente de Exness?</h1>
             <p className="sub">Si ya tienes tu cuenta de Exness abierta con nuestro enlace, escribe aquí el correo con el que la creaste. Hasta el <b>{fechaOferta}</b> te damos <b>gratis {meses} meses de sesiones de trading en vivo</b> y <b>1 año de acceso a la plataforma</b>. Solo necesitas ser cliente de Exness y haber hecho un depósito mínimo de <b>US$ 100</b>.</p>
