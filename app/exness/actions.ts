@@ -38,7 +38,9 @@ export async function verificarExness(_prev: ResultadoExness | null, f: FormData
   if (!afil.afiliado || !afil.clientUid) return { ok: false, mensaje: "Ese correo no aparece como cliente de ELITE FX en Exness. Revisa que sea el correo exacto de tu cuenta de Exness y que la hayas abierto con nuestro enlace." };
   if (!cli) return { ok: false, mensaje: "Encontramos tu cuenta, pero todavía no aparece en nuestros reportes. Puede tardar unas horas: inténtalo más tarde." };
   const bucketMin = Number(aj.exness_ftd_bucket_min ?? "0") || 0;
-  if (!cli.ftdRecibido || (bucketMin > 0 && (cli.ftdAmount ?? 0) < bucketMin)) {
+  // Se mide con los depósitos TOTALES de la persona (deposit_amount); ftd_amount solo cubre las 24 h siguientes al primer depósito y dejaba afuera a quien empezó con poco y luego depositó más.
+  const depositado = Math.max(cli.depositAmount ?? 0, cli.ftdAmount ?? 0);
+  if (!cli.ftdRecibido || (bucketMin > 0 && depositado < bucketMin)) {
     return { ok: false, mensaje: "Encontramos tu cuenta, pero todavía no figura el depósito mínimo de US$ 100. Cuando lo hagas vuelve a intentarlo (puede tardar unas horas en reflejarse)." };
   }
 
