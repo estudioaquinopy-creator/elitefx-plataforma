@@ -17,6 +17,9 @@ export type Perfil = {
   grupo_wa_at?: string | null; // cuándo tocó "Unirme al grupo" de WhatsApp (migración 0068)
   es_alumno?: boolean; // fue VIP alguna vez: si hoy es gratuito, es "gratuito alumno" (todos los cursos)
   calendario_bono_hasta?: string | null; // calendario gratis ya otorgado (miembros gratuitos)
+  created_at?: string;
+  exness_verificado_at?: string | null; // cuenta de Exness validada (migración 0091; undefined = sin correr)
+  plataforma_hasta?: string | null; // fin del año de acceso a los cursos dado por el premio de Exness
   notif_leidas_at: string | null;
   vista?: "gratis" | "alumno" | "miembro"; // el administrador está viendo la plataforma como alumno
 };
@@ -45,6 +48,11 @@ export const perfilActual = cache(async (): Promise<Perfil> => {
   if (real.rol !== "admin" && real.plan !== "gratis" && !real.prueba_hasta && real.vence && real.vence < hoyPY()) {
     try { await supabase.rpc("cerrar_pruebas_vencidas"); } catch { /* se reintenta en la próxima visita */ }
     return { ...real, plan: "gratis", es_alumno: true };
+  }
+  // Premio de Exness: al cumplirse el año de acceso a los cursos (si no era alumno antes) vuelve a gratuito nuevo.
+  if (real.rol !== "admin" && real.plan === "gratis" && real.plataforma_hasta && real.plataforma_hasta < hoyPY()) {
+    try { await supabase.rpc("exness_cerrar_premios"); } catch { /* se reintenta en la próxima visita */ }
+    return { ...real, es_alumno: false, plataforma_hasta: null };
   }
   // Modo alumno: el administrador ve la plataforma tal como la ve un alumno (miembro o gratis).
   const vista = cookies().get("ver_como")?.value;
