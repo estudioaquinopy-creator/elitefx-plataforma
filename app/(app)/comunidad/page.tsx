@@ -143,7 +143,7 @@ export default async function Comunidad({ searchParams }: { searchParams: { cana
               <div className="pv-t">
                 {p.titulo && <b className="pv-ti">{p.titulo}</b>}
                 {lec && <small className="mu" style={{ display: "block" }}>📚 {lec.curso ? lec.curso + " › " : ""}{lec.titulo}</small>}
-                {p.cuerpo && <p className="pv-tx"><TextoMenciones texto={p.cuerpo} enlaces={adminIds.has(p.user_id) ? "resaltar" : undefined} /></p>}
+                {p.cuerpo && <p className="pv-tx"><span><TextoMenciones texto={p.cuerpo} enlaces={adminIds.has(p.user_id) ? "resaltar" : undefined} /></span></p>}
               </div>
               {imgs.length > 0 && <span className="pv-imgw"><img className="pv-img" src={imgs[0]} alt="" loading="lazy" />{imgs.length > 1 && <span className="pv-mas">+{imgs.length - 1}</span>}</span>}
             </div>
