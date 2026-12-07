@@ -12,6 +12,9 @@ import { perfilActual, permisos, primerNombre, ZONA, hoyPY, planRanking, vipVige
 import { miniaturaVideo } from "@/lib/miniatura";
 import { bloqueosExamen } from "@/lib/examen";
 import { leerAjustes } from "@/lib/ajustes";
+import AvisoAccesoCompleto from "@/components/AvisoAccesoCompleto";
+import AvisoExnessVip from "@/components/AvisoExnessVip";
+import { exnessEstado } from "@/lib/exness";
 import { mesDeRanking } from "@/lib/ranking";
 import { rankingLateral, type RankingLateral as DatosRanking } from "@/lib/rankingLateral";
 import TarjetaRanking from "@/components/TarjetaRanking";
@@ -114,6 +117,8 @@ export default async function Inicio({ searchParams }: { searchParams: { sim?: s
 
   return (
     <>
+      {!perm.admin && (perfil.plan === "gratis" || !!perfil.prueba_hasta) && <AvisoAccesoCompleto prueba={perfil.prueba_hasta ?? undefined} alumno={!!perfil.es_alumno} />}
+      {exnessEstado(perfil, await leerAjustes()).puede && perfil.plan !== "gratis" && <AvisoExnessVip />}
       <h1>Hola, {primerNombre(perfil)}</h1>
       <p className="sub">Este es tu siguiente paso en la academia.</p>
       {!perfil.nombre && (

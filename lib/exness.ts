@@ -14,19 +14,20 @@ export function sumarMeses(base: string, n: number): string {
   return ya + "-" + String(ym).padStart(2, "0") + "-" + String(Math.min(d, ultimo)).padStart(2, "0");
 }
 
-// ¿Esta persona debe validar su cuenta de Exness antes de usar la plataforma? (migración 0091)
-// - Solo gratuitos (nuevos y alumnos, y quien ya fue VIP y venció); no el administrador ni su modo alumno, ni VIP vigente, ni prueba VIP.
-// - TODOS los gratuitos (existentes y nuevos) pasan por la pantalla, siempre que entran. "Existente" (registrado antes de `exness_desde`) solo cambia el texto: habla de la oferta hasta `exness_oferta_hasta`.
-// - Interruptor de emergencia: ajuste `exness_obligatorio` = 0. Sin la migración (columna ausente) no se pide nada.
-export function exnessPendiente(p: Perfil, aj: Record<string, string>): { pendiente: boolean; existente: boolean } {
-  const no = { pendiente: false, existente: false };
+// Promoción de Exness (migración 0091), SOLO hasta `exness_oferta_hasta` (31/12/2026, inclusive; después desaparece todo: pantalla, aviso y validación).
+// - bloquea: el GRATUITO ALUMNO (fue VIP y hoy está vencido) no avanza a nada hasta validar su cuenta de Exness (pantalla /exness).
+// - puede: el VIP vigente que aún no validó ve un aviso arriba de Inicio (no bloquea) y puede validar en /exness.
+// - Los gratuitos nuevos no cambian; el administrador y su modo alumno quedan fuera. Sin la migración (columna ausente) no se pide nada.
+// - Un solo interruptor: ajuste `exness_obligatorio` (0 = apagado todo; se enciende con 1 cuando estén las claves EXN_* y la prueba hecha).
+export function exnessEstado(p: Perfil, aj: Record<string, string>): { activa: boolean; bloquea: boolean; puede: boolean } {
+  const no = { activa: false, bloquea: false, puede: false };
   if (p.rol === "admin" || p.vista) return no;
   if (p.exness_verificado_at === undefined) return no; // migración 0091 sin correr
-  // Sin excepción por haber validado antes: cuando vence el VIP (también el del premio) vuelve a ser gratuito y la pantalla reaparece.
-  if (p.plan !== "gratis" || p.prueba_hasta) return no;
-  if (aj.exness_obligatorio === "0") return no;
-  const desde = aj.exness_desde ? new Date(aj.exness_desde).getTime() : NaN;
-  const creado = p.created_at ? new Date(p.created_at).getTime() : NaN;
-  const existente = !Number.isNaN(desde) && !Number.isNaN(creado) && creado < desde;
-  return { pendiente: true, existente };
+  if (aj.exness_obligatorio === "0" || !aj.exness_obligatorio) return no;
+  if (hoyPY() > (aj.exness_oferta_hasta || "2026-12-31")) return no;
+  if (p.prueba_hasta) return no;
+  if (p.plan === "gratis") return p.es_alumno ? { activa: true, bloquea: true, puede: true } : no;
+  // VIP vigente (sin validar todavía)
+  const vigente = !p.vence || p.vence >= hoyPY();
+  return vigente && !p.exness_verificado_at ? { activa: true, bloquea: false, puede: true } : no;
 }

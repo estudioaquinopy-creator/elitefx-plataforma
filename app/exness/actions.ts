@@ -4,16 +4,17 @@ import { clienteAdmin } from "@/lib/supabase/admin";
 import { perfilActual, hoyPY } from "@/lib/sesion";
 import { leerAjustes } from "@/lib/ajustes";
 import { consultarAfiliacion, consultarCliente } from "@/lib/exnessApi";
-import { sumarMeses } from "@/lib/exness";
+import { sumarMeses, exnessEstado } from "@/lib/exness";
 
 export type ResultadoExness = { ok: boolean; mensaje: string };
 
-// Valida el correo de Exness de la persona: tiene que ser cliente nuestro (afiliado) y haber hecho el primer depósito.
-// Si cumple, pasa a VIP por `exness_vip_meses` (3); al vencer vuelve a aparecer y, si sigue siendo cliente, se renueva otro período y, si no era alumno, recibe además `exness_plataforma_meses` (12) de acceso a los cursos.
+// Promoción de Exness (hasta el 31/12/2026): valida el correo de Exness de la persona; tiene que ser cliente nuestro (afiliado) y haber hecho el primer depósito.
+// Si cumple, recibe `exness_vip_meses` (3) de VIP (el gratuito alumno cuenta desde hoy; el VIP vigente los suma a su vencimiento). Las comisiones por lote y el acceso prioritario a Elite Forge se gestionan a mano.
 export async function verificarExness(_prev: ResultadoExness | null, f: FormData): Promise<ResultadoExness> {
   const yo = await perfilActual();
   if (yo.rol === "admin") return { ok: false, mensaje: "El administrador no necesita validar su cuenta." };
-  if (yo.plan !== "gratis") return { ok: true, mensaje: "Ya tienes acceso VIP." };
+  const aj = await leerAjustes();
+  if (!exnessEstado(yo, aj).puede) return { ok: false, mensaje: "Esta promoción no está disponible para tu cuenta o ya terminó." };
   const email = String(f.get("correo") ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) return { ok: false, mensaje: "Escribe un correo válido: el que usaste para crear tu cuenta de Exness." };
   const adm = clienteAdmin();
@@ -25,7 +26,6 @@ export async function verificarExness(_prev: ResultadoExness | null, f: FormData
   if ((count ?? 0) >= 8) return { ok: false, mensaje: "Hiciste demasiados intentos. Espera una hora e inténtalo de nuevo, o escríbenos por WhatsApp." };
   await adm.from("exness_intentos").insert({ user_id: yo.id });
 
-  const aj = await leerAjustes();
   let afil: Awaited<ReturnType<typeof consultarAfiliacion>>;
   let cli: Awaited<ReturnType<typeof consultarCliente>> = null;
   try {
@@ -53,9 +53,11 @@ export async function verificarExness(_prev: ResultadoExness | null, f: FormData
   const mesesPlat = Number(aj.exness_plataforma_meses ?? "12") || 12;
   const hoy = hoyPY();
   const eraAlumno = !!yo.es_alumno;
+  // VIP vigente: los meses se suman a su vencimiento actual; gratuito alumno: cuentan desde hoy.
+  const base = yo.plan !== "gratis" && yo.vence && yo.vence > hoy ? yo.vence : hoy;
   const { error } = await adm.from("perfiles").update({
     plan: "live_trading",
-    vence: sumarMeses(hoy, mesesVip),
+    vence: sumarMeses(base, mesesVip),
     exness_email: email,
     exness_verificado_at: new Date().toISOString(),
     // El año de cursos y la marca de "ya era alumno" se fijan solo la PRIMERA vez; las renovaciones solo extienden el VIP.
