@@ -15,9 +15,9 @@ export function sumarMeses(base: string, n: number): string {
 }
 
 // Promoción de Exness (migración 0091), SOLO hasta `exness_oferta_hasta` (31/12/2026, inclusive; después desaparece todo: pantalla, aviso y validación).
-// - bloquea: el GRATUITO ALUMNO (fue VIP y hoy está vencido) no avanza a nada hasta validar su cuenta de Exness (pantalla /exness).
+// - bloquea: TODO gratuito (nuevo o alumno; desde el 7/12/2026 también el nuevo) no avanza a nada hasta validar su cuenta de Exness (pantalla /exness).
 // - puede: el VIP vigente que aún no validó ve un aviso arriba de Inicio (no bloquea) y puede validar en /exness.
-// - Los gratuitos nuevos no cambian; el administrador y su modo alumno quedan fuera. Sin la migración (columna ausente) no se pide nada.
+// - Quien está en prueba VIP, el administrador y su modo alumno quedan fuera. Sin la migración (columna ausente) no se pide nada.
 // - Un solo interruptor: ajuste `exness_obligatorio` (0 = apagado todo; se enciende con 1 cuando estén las claves EXN_* y la prueba hecha).
 export function exnessEstado(p: Perfil, aj: Record<string, string>): { activa: boolean; bloquea: boolean; puede: boolean } {
   const no = { activa: false, bloquea: false, puede: false };
@@ -26,7 +26,7 @@ export function exnessEstado(p: Perfil, aj: Record<string, string>): { activa: b
   if (aj.exness_obligatorio === "0" || !aj.exness_obligatorio) return no;
   if (hoyPY() > (aj.exness_oferta_hasta || "2026-12-31")) return no;
   if (p.prueba_hasta) return no;
-  if (p.plan === "gratis") return p.es_alumno ? { activa: true, bloquea: true, puede: true } : no;
+  if (p.plan === "gratis") return { activa: true, bloquea: true, puede: true };
   // VIP vigente (sin validar todavía)
   const vigente = !p.vence || p.vence >= hoyPY();
   return vigente && !p.exness_verificado_at ? { activa: true, bloquea: false, puede: true } : no;

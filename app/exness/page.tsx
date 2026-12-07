@@ -7,7 +7,7 @@ import FormExness from "@/components/FormExness";
 
 export const dynamic = "force-dynamic";
 
-// Promoción de Exness (hasta el 31/12/2026): el gratuito alumno llega aquí obligado; el VIP puede entrar desde el aviso de Inicio.
+// Promoción de Exness (hasta el 31/12/2026): el gratuito (nuevo o alumno) llega aquí obligado; el VIP puede entrar desde el aviso de Inicio.
 export default async function Exness() {
   const perfil = await perfilActual();
   const aj = await leerAjustes();
