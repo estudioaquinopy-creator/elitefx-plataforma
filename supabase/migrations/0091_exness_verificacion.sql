@@ -30,7 +30,7 @@ create index if not exists exness_intentos_idx on public.exness_intentos (user_i
 alter table public.exness_intentos enable row level security;
 
 -- Ajustes (editables en la tabla ajustes).
-insert into public.ajustes (clave, valor) values ('exness_obligatorio', '1') on conflict (clave) do nothing;           -- 0 = apaga el bloqueo (interruptor de emergencia)
+insert into public.ajustes (clave, valor) values ('exness_obligatorio', '0') on conflict (clave) do nothing;           -- NACE APAGADO (0). Para activar el bloqueo: update public.ajustes set valor = '1' where clave = 'exness_obligatorio'; (0 también es el interruptor de emergencia)
 insert into public.ajustes (clave, valor) values ('exness_oferta_hasta', '2026-12-31') on conflict (clave) do nothing; -- los que ya tenían cuenta solo se bloquean hasta esta fecha (inclusive)
 insert into public.ajustes (clave, valor) values ('exness_vip_meses', '3') on conflict (clave) do nothing;
 insert into public.ajustes (clave, valor) values ('exness_plataforma_meses', '12') on conflict (clave) do nothing;
