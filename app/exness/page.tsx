@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { perfilActual } from "@/lib/sesion";
+import { perfilActual, hoyPY } from "@/lib/sesion";
 import { leerAjustes } from "@/lib/ajustes";
 import { EXNESS_URL, exnessPendiente } from "@/lib/exness";
 import FormExness from "@/components/FormExness";
@@ -14,13 +14,14 @@ export default async function Exness() {
   if (!pendiente) redirect("/inicio");
   const meses = aj.exness_vip_meses || "3";
   const hasta = aj.exness_oferta_hasta || "2026-12-31";
+  const oferta = existente && hoyPY() <= hasta; // el texto de la oferta solo se muestra hasta la fecha; la pantalla es obligatoria siempre
   const [y, m, d] = hasta.split("-").map(Number);
   const fechaOferta = new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("es-PY", { timeZone: "UTC", day: "numeric", month: "long" });
   return (
     <main className="center">
       <div className="card">
         <div className="logo"><img src="/logo-elitefx.png" alt="ELITE FX · Trading de Alta Precisión" /></div>
-        {existente ? (
+        {oferta ? (
           <>
             <h1>¿Ya eres cliente de Exness?</h1>
             <p className="sub">Si ya tienes tu cuenta de Exness abierta con nuestro enlace, escribe aquí el correo con el que la creaste. Hasta el <b>{fechaOferta}</b> te damos <b>gratis {meses} meses de sesiones de trading en vivo</b> y <b>1 año de acceso a la plataforma</b>. Solo necesitas ser cliente de Exness y haber hecho un depósito mínimo de <b>US$ 100</b>.</p>

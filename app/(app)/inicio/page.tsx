@@ -17,7 +17,6 @@ import { rankingLateral, type RankingLateral as DatosRanking } from "@/lib/ranki
 import TarjetaRanking from "@/components/TarjetaRanking";
 import TarjetaRedes from "@/components/TarjetaRedes";
 import { armarRedes } from "@/lib/redes";
-import AvisoAccesoCompleto from "@/components/AvisoAccesoCompleto";
 
 export const dynamic = "force-dynamic";
 
@@ -115,7 +114,6 @@ export default async function Inicio({ searchParams }: { searchParams: { sim?: s
 
   return (
     <>
-      {!perm.admin && (perfil.plan === "gratis" || !!perfil.prueba_hasta) && <AvisoAccesoCompleto prueba={perfil.prueba_hasta ?? undefined} alumno={!!perfil.es_alumno} />}
       <h1>Hola, {primerNombre(perfil)}</h1>
       <p className="sub">Este es tu siguiente paso en la academia.</p>
       {!perfil.nombre && (
