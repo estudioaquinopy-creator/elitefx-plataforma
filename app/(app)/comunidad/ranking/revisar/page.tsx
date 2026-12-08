@@ -22,7 +22,7 @@ const diaLargo = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("e
 const num = (n: number) => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : String(r).replace(".", ","); };
 const con = (n: number) => (n > 0 ? "+" : "") + num(n);
 const CANAL: Record<string, string> = { resultados: "Resultado", preguntas: "Pregunta" };
-const SIN_TOPE = ["util", "certificado", "ref", "refvip", "foto", "liquid", "liquidreal"]; // lo que no cuenta para el tope de 12 al día
+const SIN_TOPE = ["util", "certificado", "ref", "refvip", "foto", "liquid", "liquidreal", "exness"]; // lo que no cuenta para el tope de 12 al día
 const TOPE_DIA = 12;
 const FILTROS = ["pub", "resp", "util", "like", "otros"];
 
@@ -35,6 +35,7 @@ const LINEAS: { id: string; txt: string; tipos: string[] }[] = [
   { id: "ref", txt: "Referidos activos", tipos: ["ref"] },
   { id: "refvip", txt: "Referidos que pasaron a VIP", tipos: ["refvip"] },
   { id: "foto", txt: "Foto de perfil", tipos: ["foto"] },
+  { id: "exness", txt: "Cuenta de Exness validada", tipos: ["exness"] },
   { id: "liquid", txt: "Cuenta de broker", tipos: ["liquid", "liquidreal"] },
   { id: "ajuste", txt: "Ajustes del administrador", tipos: ["ajuste"] },
   { id: "redondeo", txt: "Redondeo hacia abajo", tipos: ["redondeo"] },
@@ -173,6 +174,7 @@ export default async function Revisar({ searchParams }: { searchParams: { u?: st
     if (b.tipo === "ref") return <p style={{ margin: "6px 0 2px" }}>👥 Referido activo (completó su primera lección): {r.otro}</p>;
     if (b.tipo === "refvip") return <p style={{ margin: "6px 0 2px" }}>⭐ Referido que pasó a VIP: {r.otro}</p>;
     if (b.tipo === "foto") return <p style={{ margin: "6px 0 2px" }}>📸 Foto de perfil subida</p>;
+    if (b.tipo === "exness") return <p style={{ margin: "6px 0 2px" }}>✅ Validó su cuenta de Exness</p>;
     if (b.tipo === "liquid") return <p style={{ margin: "6px 0 2px" }}>🏦 Cuenta de broker aprobada: {r.otro}</p>;
     return <p style={{ margin: "6px 0 2px" }}>🏦 Cuenta de broker operando en real: {r.otro}</p>;
   };

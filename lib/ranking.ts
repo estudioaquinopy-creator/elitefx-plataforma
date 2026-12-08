@@ -42,6 +42,11 @@ export function puntosFoto(texto: string | undefined | null): number {
   return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 5;
 }
 
+// Puntos por validar la cuenta de Exness (migración 0092; ajuste `ranking_pts_exness`, 30 por defecto; 0 = no suma).
+export function puntosExness(texto: string | undefined | null): number {
+  return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 30;
+}
+
 export function puntosCertificado(texto: string | undefined | null): number {
   return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 10;
 }
