@@ -47,6 +47,11 @@ export function puntosExness(texto: string | undefined | null): number {
   return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 30;
 }
 
+// Puntos extra por un resultado de la cuenta de Exness confirmado por un administrador (migración 0093; ajuste `ranking_pts_exness_res`, 5 por defecto).
+export function puntosExnessRes(texto: string | undefined | null): number {
+  return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 5;
+}
+
 export function puntosCertificado(texto: string | undefined | null): number {
   return /^\s*\d{1,3}\s*$/.test(texto ?? "") ? Number((texto as string).trim()) : 10;
 }

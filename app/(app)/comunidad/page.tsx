@@ -12,18 +12,18 @@ import { MOTIVOS_REPORTE } from "@/lib/reportes";
 import BotonReportar from "@/components/BotonReportar";
 import ImagenZoom from "@/components/ImagenZoom";
 import TextoMenciones from "@/components/TextoMenciones";
-import { reportar, alternarFijada, editarPublicacion, borrarPublicacion, publicar, alternarLike, comentar, borrarComentario, marcarUtil } from "./actions";
+import { reportar, alternarFijada, editarPublicacion, borrarPublicacion, publicar, confirmarExnessResultado, alternarLike, comentar, borrarComentario, marcarUtil } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-type Pub = { id: string; user_id: string; autor: string; canal: string; titulo: string; cuerpo: string; imagen_url: string | null; imagenes_extra?: string[] | null; created_at: string; editado_at?: string | null; fijada_at?: string | null; leccion_id?: string | null };
+type Pub = { id: string; user_id: string; autor: string; canal: string; titulo: string; cuerpo: string; imagen_url: string | null; imagenes_extra?: string[] | null; created_at: string; editado_at?: string | null; fijada_at?: string | null; leccion_id?: string | null; exness_pedido?: boolean | null; exness_ok_at?: string | null };
 type Com = { id: string; post_id: string; user_id: string; autor: string; cuerpo: string; imagen_url?: string | null; imagenes_extra?: string[] | null; created_at: string; util?: boolean };
 const CANALES: Record<string, string> = { anuncios: "Anuncios", preguntas: "Preguntas generales", resultados: "Resultados" };
 const cuando = (iso: string) => new Date(iso).toLocaleString("es-PY", { timeZone: "America/Asuncion", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const imgsDe = (x: { imagen_url?: string | null; imagenes_extra?: string[] | null }) => [x.imagen_url, ...(x.imagenes_extra ?? [])].filter((u): u is string => !!u);
 const ini = (n: string) => (n.trim()[0] || "?").toUpperCase();
 
-export default async function Comunidad({ searchParams }: { searchParams: { canal?: string; error?: string; p?: string; c?: string; leccion?: string } }) {
+export default async function Comunidad({ searchParams }: { searchParams: { canal?: string; error?: string; p?: string; c?: string; leccion?: string; exness?: string } }) {
   const perfil = await perfilActual();
   const perm = await permisos(perfil);
   if (!perm.comunidad) {
@@ -38,10 +38,13 @@ export default async function Comunidad({ searchParams }: { searchParams: { cana
   const sb = createClient();
   let q = sb.from("publicaciones").select("*").order("created_at", { ascending: false }).limit(60);
   if (filtro) q = q.eq("canal", filtro);
+  // Administradores: «Exness por confirmar» muestra solo los resultados pendientes (migración 0093).
+  const soloExness = perm.admin && searchParams.exness === "1";
+  if (soloExness) q = q.eq("exness_pedido", true).is("exness_ok_at", null);
   // Publicaciones fijadas como importantes (hasta 3): van arriba. Se piden aparte para que, si aún no se corrió la migración 0050, la comunidad siga funcionando.
   let pf = sb.from("publicaciones").select("*").not("fijada_at", "is", null).order("fijada_at", { ascending: false }).limit(3);
   if (filtro) pf = pf.eq("canal", filtro);
-  const [{ data: dRec }, { data: dFij }] = await Promise.all([q, pf]);
+  const [{ data: dRec }, { data: dFij }] = await Promise.all([q, soloExness ? Promise.resolve({ data: [] }) : pf]);
   const fijadas = (dFij ?? []) as Pub[];
   const idsFijadas = new Set(fijadas.map((p) => p.id));
   let pubs = [...fijadas, ...((dRec ?? []) as Pub[]).filter((p) => !idsFijadas.has(p.id))];
@@ -56,6 +59,11 @@ export default async function Comunidad({ searchParams }: { searchParams: { cana
   if (perm.admin) {
     const rc = await sb.from("reportes").select("id", { count: "exact", head: true }).eq("estado", "pendiente");
     nReportes = rc.error ? 0 : rc.count ?? 0;
+  }
+  let nExness = 0;
+  if (perm.admin) {
+    const ec = await sb.from("publicaciones").select("id", { count: "exact", head: true }).eq("exness_pedido", true).is("exness_ok_at", null);
+    nExness = ec.error ? 0 : ec.count ?? 0;
   }
   const rr = await sb.from("reportes").select("tipo, post_id, comentario_id").eq("reportado_por", perfil.id).limit(300);
   const misReportes = new Set(((rr.error ? [] : rr.data ?? []) as { tipo: string; post_id: string; comentario_id: string | null }[]).map((x) => x.tipo + ":" + (x.comentario_id ?? x.post_id)));
@@ -103,11 +111,11 @@ export default async function Comunidad({ searchParams }: { searchParams: { cana
     <>
       <h1>Comunidad</h1>
       <p className="sub">Comparte tus resultados, resuelve dudas y apoya a otros alumnos.</p>
-      {perm.admin && <p style={{ margin: "0 0 14px", display: "flex", gap: 8, flexWrap: "wrap" }}><Link className="btn sd s" href="/comunidad/reportes">⚑ Reportes{nReportes > 0 ? " (" + nReportes + ")" : ""}</Link></p>}
+      {perm.admin && <p style={{ margin: "0 0 14px", display: "flex", gap: 8, flexWrap: "wrap" }}><Link className="btn sd s" href="/comunidad/reportes">⚑ Reportes{nReportes > 0 ? " (" + nReportes + ")" : ""}</Link>{(nExness > 0 || soloExness) && <Link className="btn sd s" href={soloExness ? "/comunidad" : "/comunidad?exness=1"}>{soloExness ? "✕ Ver todo" : "✅ Exness por confirmar (" + nExness + ")"}</Link>}</p>}
       {searchParams.error && <p className="alerta">{searchParams.error}</p>}
 
       {perm.comunidad ? (
-        <Compositor action={publicar} iniciales={perfil.avatar_url ? <img src={perfil.avatar_url} alt="" /> : ini(perfil.nombre || perfil.email)} opciones={opciones.map((c) => ({ value: c, label: CANALES[c] }))} inicial={inicialDuda} />
+        <Compositor action={publicar} iniciales={perfil.avatar_url ? <img src={perfil.avatar_url} alt="" /> : ini(perfil.nombre || perfil.email)} opciones={opciones.map((c) => ({ value: c, label: CANALES[c] }))} inicial={inicialDuda} exnessVerificado={!!perfil.exness_verificado_at && !perm.admin} />
       ) : (
         <section className="box">
           <div className="tag">Modo lectura</div>
@@ -133,7 +141,8 @@ export default async function Comunidad({ searchParams }: { searchParams: { cana
             <span className="av2">{avatar(p.user_id, p.autor)}</span>
             <div className="post-n"><b>{p.autor}</b><small className="mu" style={{ display: "block" }}>{cuando(p.created_at)}{p.editado_at ? " · editado" : ""}</small></div>
             {p.fijada_at && <span className="pill fijada fijada-i" style={{ marginLeft: "auto" }} title="Importante" aria-label="Importante">📌</span>}
-            <span className={"pill c-" + p.canal} style={{ marginLeft: p.fijada_at ? 6 : "auto" }}>{CANALES[p.canal]}</span>
+            {p.exness_ok_at && <span className="pill pos" style={{ marginLeft: "auto" }} title="Resultado de la cuenta de Exness confirmado por el equipo">✅ Exness</span>}
+            <span className={"pill c-" + p.canal} style={{ marginLeft: p.fijada_at || p.exness_ok_at ? 6 : "auto" }}>{CANALES[p.canal]}</span>
           </div>
         );
         const vista = (
@@ -167,6 +176,12 @@ export default async function Comunidad({ searchParams }: { searchParams: { cana
                 {perm.admin && (p.fijada_at || nFijadas < 3) && (
                   <form action={alternarFijada}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="fijar" value={p.fijada_at ? "0" : "1"} /><button className="lk">{p.fijada_at ? "Quitar de importantes" : "📌 Fijar como importante"}</button></form>
                 )}
+                {perm.admin && p.canal === "resultados" && !!p.imagen_url && (
+                  p.exness_ok_at
+                    ? <form action={confirmarExnessResultado}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="ok" value="0" /><button className="lk">✅ Exness confirmado · Quitar</button></form>
+                    : <form action={confirmarExnessResultado}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="ok" value="1" /><button className="lk">{p.exness_pedido ? "✅ Confirmar resultado de Exness (+5)" : "Marcar como resultado de Exness (+5)"}</button></form>
+                )}
+                {p.user_id === perfil.id && p.exness_pedido && !p.exness_ok_at && <small className="mu">⏳ Tu resultado de Exness está en revisión</small>}
                 {p.user_id === perfil.id && perm.comunidad && <FormEditarPublicacion action={editarPublicacion} id={p.id} titulo={p.titulo} cuerpo={p.cuerpo} />}
                 {p.user_id !== perfil.id && perm.comunidad && <BotonReportar action={reportar} motivos={MOTIVOS_REPORTE} campos={{ tipo: "publicacion", post_id: p.id }} ya={misReportes.has("publicacion:" + p.id)} />}
                 {(perm.admin || p.user_id === perfil.id) && <form action={borrarPublicacion} style={{ marginLeft: "auto" }}><input type="hidden" name="id" value={p.id} /><button className="lk">Eliminar publicación</button></form>}

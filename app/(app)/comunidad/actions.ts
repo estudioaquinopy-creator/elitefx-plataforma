@@ -40,15 +40,18 @@ export async function publicar(f: FormData) {
     const { count: hoyN } = await createClient().from("publicaciones").select("id", { count: "exact", head: true }).eq("user_id", perfil.id).gte("created_at", inicioDiaParaguay());
     if ((hoyN ?? 0) >= MAX_PUBLICACIONES_DIA) fallo("/comunidad", `Ya hiciste tus ${MAX_PUBLICACIONES_DIA} publicaciones de hoy. Puedes seguir respondiendo y dando me gusta; mañana podrás publicar de nuevo.`);
   }
+  // Resultado de la cuenta de Exness (migración 0093): solo lo puede pedir quien validó su cuenta, con imagen; suma +5 cuando un administrador lo confirma.
+  const pideExness = String(f.get("exness") ?? "") === "1" && canal === "resultados" && !!imagen && !!perfil.exness_verificado_at && !perm.admin;
   const fila = {
     user_id: perfil.id,
     autor: perfil.nombre || perfil.email.split("@")[0],
     canal, titulo, cuerpo, imagen_url: imagen,
     ...(extras.length ? { imagenes_extra: extras } : {}),
   };
-  let { error } = await createClient().from("publicaciones").insert(leccionId ? { ...fila, leccion_id: leccionId } : fila);
-  // Si aún no se corrió la migración 0078 (columna leccion_id), la duda se publica igual, solo sin la etiqueta de la lección (el título ya dice de cuál es).
-  if (error && leccionId && error.message.includes("leccion_id")) ({ error } = await createClient().from("publicaciones").insert(fila));
+  const conExtras = { ...fila, ...(leccionId ? { leccion_id: leccionId } : {}), ...(pideExness ? { exness_pedido: true } : {}) };
+  let { error } = await createClient().from("publicaciones").insert(conExtras);
+  // Si aún no se corrió la migración 0078 (columna leccion_id) o la 0093 (exness_pedido), se publica igual, sin esos datos.
+  if (error && (error.message.includes("leccion_id") || error.message.includes("exness_pedido"))) ({ error } = await createClient().from("publicaciones").insert(fila));
   if (error) fallo("/comunidad", error.message.includes("imagenes_extra") ? "Falta correr la migración 0070 en Supabase para publicar con más de una imagen." : "No se pudo publicar: " + error.message);
   revalidatePath("/comunidad");
   revalidatePath("/", "layout");
@@ -184,6 +187,26 @@ export async function buscarMencionables(q: string): Promise<{ id: string; nombr
   if (!t.trim()) return [];
   const { data } = await createClient().rpc("buscar_mencionables", { p_q: t });
   return (data ?? []) as { id: string; nombre: string; educador: boolean }[];
+}
+
+// Confirmar (o quitar la confirmación de) un resultado de la cuenta de Exness: suma puntos en el ranking (migración 0093). Solo administradores.
+export async function confirmarExnessResultado(f: FormData) {
+  const perfil = await perfilActual();
+  if (perfil.rol !== "admin") throw new Error("Solo el administrador puede hacer esto.");
+  const id = String(f.get("id") ?? "");
+  const confirmar = String(f.get("ok") ?? "") === "1";
+  const sb = createClient();
+  const { data: p } = await sb.from("publicaciones").select("id, canal, imagen_url").eq("id", id).maybeSingle();
+  if (!p || p.canal !== "resultados" || !p.imagen_url) fallo("/comunidad", "Solo se confirman resultados con imagen.");
+  const { data: ok, error } = await sb.from("publicaciones")
+    .update({ exness_ok_at: confirmar ? new Date().toISOString() : null, exness_ok_por: confirmar ? perfil.id : null })
+    .eq("id", id).select("id");
+  if (error) fallo("/comunidad", /exness_ok_at|schema cache/i.test(error.message) ? "Falta correr la migración 0093 en Supabase." : "No se pudo cambiar: " + error.message);
+  if (!ok || ok.length === 0) fallo("/comunidad", "No se pudo cambiar. ¿Corriste la migración 0093 en Supabase?");
+  await registrar(confirmar ? "exness_resultado_ok" : "exness_resultado_quitar", id, "");
+  revalidatePath("/comunidad");
+  revalidatePath("/", "layout");
+  redirect("/comunidad");
 }
 
 // Fijar o quitar una publicación como importante (solo administradores; máximo 3 fijadas).

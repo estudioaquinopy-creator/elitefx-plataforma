@@ -5,7 +5,7 @@ import { leerAjustes } from "@/lib/ajustes";
 import { guardarTextos } from "../../ajustes-actions";
 import { ajustarPuntos } from "../actions";
 import { referidosActivos, puntosReferidos, fechaReferidos, REFERIDOS_DESDE } from "@/lib/referidos";
-import { mesDeRanking, ultimoViernes, cierreISO, textoFecha, premiosRanking, puntosCertificado, puntosFoto, puntosExness, penalTop3, penalPaso, penalMax, penal410, penal1120, PENAL_DESDE } from "@/lib/ranking";
+import { mesDeRanking, ultimoViernes, cierreISO, textoFecha, premiosRanking, puntosCertificado, puntosFoto, puntosExness, puntosExnessRes, penalTop3, penalPaso, penalMax, penal410, penal1120, PENAL_DESDE } from "@/lib/ranking";
 import CuentaRanking from "@/components/CuentaRanking";
 import { clienteAdmin } from "@/lib/supabase/admin";
 
@@ -33,6 +33,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
   const ptsCert = puntosCertificado(aj.ranking_pts_certificado);
   const ptsFoto = puntosFoto(aj.ranking_pts_foto);
   const ptsExness = puntosExness(aj.ranking_pts_exness);
+  const ptsExnessRes = puntosExnessRes(aj.ranking_pts_exness_res);
   const exnessVigente = aj.exness_obligatorio === "1" && hoyPY() <= (aj.exness_oferta_hasta || "2026-12-31"); // la promoción de Exness dura hasta el 31/12/2026
   const refAct = referidosActivos(hoyPY(), aj, perfil.rol === "admin"); // los referidos se muestran desde el 9 de noviembre (antes, solo al administrador)
   const pr = puntosReferidos(aj);
@@ -138,6 +139,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
               <label>Premios en USDT del 1.º, 2.º y 3.º puesto, separados por coma<input name="ranking_premios" defaultValue={premios.join(", ")} placeholder="200, 100, 50" /></label>
               <label>Puntos por la foto de perfil (una vez)<input name="ranking_pts_foto" type="number" min={0} max={999} step={1} defaultValue={ptsFoto} /></label>
               <label>Puntos por validar la cuenta de Exness (una vez)<input name="ranking_pts_exness" type="number" min={0} max={999} step={1} defaultValue={ptsExness} /></label>
+              <label>Puntos extra por un resultado de Exness confirmado<input name="ranking_pts_exness_res" type="number" min={0} max={999} step={1} defaultValue={ptsExnessRes} /></label>
               <label>Puntos por cada certificado<input name="ranking_pts_certificado" type="number" min={0} max={999} step={1} defaultValue={ptsCert} /></label>
               <label>Referidos · puntos cuando el referido se activa<input name="ranking_pts_ref" type="number" min={0} max={999} step={1} defaultValue={pr.registro} /></label>
               <label>Referidos · puntos extra cuando pasa a VIP<input name="ranking_pts_ref_vip" type="number" min={0} max={999} step={1} defaultValue={pr.vip} /></label>
@@ -192,6 +194,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
           <div className="ses"><div style={{ flex: 1 }}><b>Tu respuesta marcada como útil</b><small className="mu" style={{ display: "block" }}>La marca quien preguntó</small></div><b>5 pts</b></div>
           <div className="ses"><div style={{ flex: 1 }}><b>Me gusta recibido</b><small className="mu" style={{ display: "block" }}>Máx. 10 por publicación</small></div><b>1 pt</b></div>
           <div className="ses"><div style={{ flex: 1 }}><b>📸 Subir tu foto de perfil</b><small className="mu" style={{ display: "block" }}>Una sola vez (suma en el mes en que la subes)</small></div><b>{ptsFoto} pts</b></div>
+          {ptsExnessRes > 0 && <div className="ses"><div style={{ flex: 1 }}><b>✅ …si es de tu cuenta de Exness</b><small className="mu" style={{ display: "block" }}>Para quien validó su cuenta: marca la casilla al publicar el resultado con la captura de Exness; el equipo la confirma</small></div><b>+{ptsExnessRes} pts</b></div>}
           {ptsExness > 0 && exnessVigente && <div className="ses"><div style={{ flex: 1 }}><b>✅ Validar tu cuenta de Exness</b><small className="mu" style={{ display: "block" }}>Una sola vez, con tu cuenta abierta con el enlace de ELITE FX (suma en el mes en que la validas)</small></div><b>{ptsExness} pts</b></div>}
           <div className="ses"><div style={{ flex: 1 }}><b>🎓 Obtener un certificado</b><small className="mu" style={{ display: "block" }}>Al aprobar el examen de Curso básico, intermedio o avanzado (suma en el mes en que apruebas)</small></div><b>{ptsCert} pts</b></div>
           {pr.registro > 0 && <div className="ses"><div style={{ flex: 1 }}><b>👥 Tu referido se activa</b><small className="mu" style={{ display: "block" }}>Se registra con tu código y completa su primera lección (máx. {pr.tope} al mes){!refAct && " · desde el " + fr.largo}</small></div><b>{pr.registro} pts</b></div>}
