@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-// Elite Forge: pantalla de intriga ("Próximamente") con la imagen del escritorio (public/elite-forge.jpg).
+// Elite Forge: pantalla de intriga ("Próximamente") con la imagen del escritorio (public/elite-forge-noche.jpg).
 const CSS = `
 .forge{max-width:1000px;margin:8px auto 0;text-align:center;padding:18px 18px 44px;overflow:hidden}
 .forge .foto{display:block;width:70%;height:auto;border-radius:16px;margin:0 auto 26px}
@@ -13,7 +13,7 @@ export default function EliteForge() {
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <section className="box forge">
-        <img className="foto" src="/elite-forge.jpg" alt="ELITE FORGE: una plataforma que está por llegar" width={1800} height={1200} />
+        <img className="foto" src="/elite-forge-noche.jpg" alt="ELITE FORGE: una plataforma que está por llegar" width={1536} height={1024} />
         <span className="pill">Próximamente</span>
       </section>
     </>
