@@ -1,6 +1,8 @@
 // Estilos del calendario minimalista: se incluyen solo en la página del calendario (no en globals.css).
 export const CSS_CALENDARIO = `/* Calendario minimalista: sin cajas ni botones; la información completa aparece al tocar una sesión. */
 .calmin.box{background:transparent;border:0;box-shadow:none;padding:0}
+html body .calmin.box{padding:22px 26px!important}
+@media (max-width:760px){html body .calmin.box{padding:16px 14px!important}}
 .calmin .calnav{justify-content:center;gap:18px;font-size:15px;font-weight:600;margin-bottom:6px}
 .calmin .leyenda{justify-content:center;gap:12px;font-size:11px;margin:0 0 18px;opacity:.8}
 .calmin .leyenda i{width:8px;height:8px;border-radius:50%}
