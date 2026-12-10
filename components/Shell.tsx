@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import Cabecera, { type Notif } from "./Cabecera";
 import CuentaCopy from "./CuentaCopy";
 
-type Item = { href: string; label: string; lock: boolean; icon: string; soon?: string; cuenta?: string; aviso?: { texto: string; tipo: "ok" | "no" } };
+type Item = { href: string; label: string; lock: boolean; icon: string; img?: string; soon?: string; cuenta?: string; aviso?: { texto: string; tipo: "ok" | "no" } };
 
 type Props = { items: Item[]; nombre: string; email: string; iniciales: string; avatar?: string; notifs: Notif[]; noLeidas: number; real: boolean; vista: string; enLinea?: React.ReactNode; children: React.ReactNode };
 
@@ -39,9 +39,9 @@ export default function Shell({ items, nombre, email, iniciales, avatar, notifs,
             className={it.href === activo ? "nav on" : "nav"}
             data-sec={it.href.slice(1)}
           >
-            <span className="ni"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <span className="ni">{it.img ? <img src={it.img} width={24} height={24} alt="" style={{ display: "block" }} /> : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={it.icon} />
-            </svg></span>
+            </svg>}</span>
             {it.cuenta ? (
               <span className="nl" style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
                 {it.label}

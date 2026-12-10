@@ -16,8 +16,8 @@ export default function EliteForge() {
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <section className="box forge">
-        <img className="foto" src="/elite-forge.jpg" alt="Elite Forge: una plataforma que está por llegar" width={1800} height={1200} />
-        <h1>Elite Forge</h1>
+        <img className="foto" src="/elite-forge.jpg" alt="ELITE FORGE: una plataforma que está por llegar" width={1800} height={1200} />
+        <h1>ELITE FORGE</h1>
         <span className="pill">Próximamente</span>
         <p className="lema">Algo se está forjando.</p>
         <p className="mu txt">Estamos construyendo lo próximo de ELITE FX. Muy pronto sabrás de qué se trata.</p>
