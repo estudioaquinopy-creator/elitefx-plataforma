@@ -16,7 +16,7 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 const diaPY = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: ZONA });
 const horaPY = (iso: string) => new Date(iso).toLocaleTimeString("es-PY", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hour12: false });
 
-export default async function Calendario({ searchParams }: { searchParams: { s?: string; error?: string } }) {
+export default async function Calendario({ searchParams }: { searchParams: { s?: string; d?: string; v?: string; error?: string } }) {
   const perfil = await perfilActual();
   const perm = await permisos(perfil);
   const hoy = hoyPY();
@@ -60,7 +60,47 @@ export default async function Calendario({ searchParams }: { searchParams: { s?:
   const porDia = new Map<string, Clase[]>();
   for (const c of clases) porDia.set(diaPY(c.inicio), [...(porDia.get(diaPY(c.inicio)) ?? []), c]);
   const NOMBRES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-  const fechaSel = hoy >= lunes && hoy <= domingo ? hoy : lunes;
+  const enSemana = hoy >= lunes && hoy <= domingo;
+  const porDefecto = enSemana ? hoy : lunes;
+  const fechaSel = dias7.includes(searchParams.d ?? "") ? (searchParams.d as string) : porDefecto;
+  // Vista por día (por defecto) o semana completa (?v=semana).
+  const vistaSemana = searchParams.v === "semana";
+  const vq = vistaSemana ? "&v=semana" : "";
+  const hrefDia = (f: string) => "/calendario?s=" + lunes + "&d=" + f;
+  const listaSel = porDia.get(fechaSel) ?? [];
+  const iSel = dias7.indexOf(fechaSel);
+  const tarjeta = (c: Clase, lista: boolean) => {
+    const t = COLORES[tipoSesion(c.titulo)];
+    return (
+      <SesionCard
+        key={c.id}
+        lista={lista}
+        titulo={c.titulo}
+        corto={tipoSesion(c.titulo) !== "otra" ? t.nombre : undefined}
+        inicio={c.inicio}
+        duracion={c.duracion_min}
+        zoom={c.zoom_url}
+        color={t.color}
+        tipo={t.nombre}
+        terminada={terminadas.has(c.id)}
+        apagada={terminadas.has(c.id) || diaPY(c.inicio) < hoy}
+        extra={perm.admin ? (
+          <div className="acts" style={{ marginTop: 12 }}>
+            <form action={terminadas.has(c.id) ? reabrirSesion : terminarSesion}>
+              <input type="hidden" name="id" value={c.id} />
+              <button className="btn g s">{terminadas.has(c.id) ? "Reabrir esta sesión" : "Terminar esta sesión"}</button>
+            </form>
+            {!c.fijo && (
+              <form action={eliminarClase}>
+                <input type="hidden" name="id" value={c.id} />
+                <button className="btn g s">Eliminar esta sesión</button>
+              </form>
+            )}
+          </div>
+        ) : null}
+      />
+    );
+  };
 
   return (
     <>
@@ -122,54 +162,52 @@ export default async function Calendario({ searchParams }: { searchParams: { s?:
 
       <section className="box calmin">
         <div className="calnav">
-          <Link href={"/calendario?s=" + mas(-7)} aria-label="Semana anterior">←</Link>
+          <Link href={"/calendario?s=" + mas(-7) + vq} aria-label="Semana anterior">←</Link>
           <b>{fmtCorto(lunes)} – {fmtCorto(domingo)} {domingo.slice(0, 4)}</b>
-          <Link href={"/calendario?s=" + mas(7)} aria-label="Semana siguiente">→</Link>
+          <Link href={"/calendario?s=" + mas(7) + vq} aria-label="Semana siguiente">→</Link>
         </div>
-        {!(hoy >= lunes && hoy <= domingo) && <p style={{ textAlign: "center", margin: "0 0 12px" }}><Link href="/calendario" className="lk">Volver a esta semana</Link></p>}
-        <div className="leyenda">{Object.values(COLORES).map((t) => <span key={t.nombre}><i style={{ background: t.color }} />{t.nombre}</span>)}</div>
-        <div className="sem">
-          {dias7.map((f, i) => {
-            const lista = porDia.get(f) ?? [];
-            return (
-              <div key={f} className={"sdia" + (f === hoy ? " hoy" : "")}>
-                <div className="sdh"><span>{NOMBRES[i]}</span><b>{Number(f.slice(8, 10))}</b></div>
-                {lista.length === 0 && <p className="mu sv">—</p>}
-                {lista.map((c) => {
-                  const t = COLORES[tipoSesion(c.titulo)];
-                  return (
-                    <SesionCard
-                      key={c.id}
-                      titulo={c.titulo}
-                      corto={tipoSesion(c.titulo) !== "otra" ? t.nombre : undefined}
-                      inicio={c.inicio}
-                      duracion={c.duracion_min}
-                      zoom={c.zoom_url}
-                      color={t.color}
-                      tipo={t.nombre}
-                      terminada={terminadas.has(c.id)}
-                      apagada={terminadas.has(c.id) || diaPY(c.inicio) < hoy}
-                      extra={perm.admin ? (
-                        <div className="acts" style={{ marginTop: 12 }}>
-                          <form action={terminadas.has(c.id) ? reabrirSesion : terminarSesion}>
-                            <input type="hidden" name="id" value={c.id} />
-                            <button className="btn g s">{terminadas.has(c.id) ? "Reabrir esta sesión" : "Terminar esta sesión"}</button>
-                          </form>
-                          {!c.fijo && (
-                            <form action={eliminarClase}>
-                              <input type="hidden" name="id" value={c.id} />
-                              <button className="btn g s">Eliminar esta sesión</button>
-                            </form>
-                          )}
-                        </div>
-                      ) : null}
-                    />
-                  );
-                })}
-              </div>
-            );
-          })}
+        {!enSemana && <p style={{ textAlign: "center", margin: "0 0 12px" }}><Link href={"/calendario" + (vistaSemana ? "?v=semana" : "")} className="lk">Volver a esta semana</Link></p>}
+        <div className="vista">
+          <Link href={"/calendario?s=" + lunes + "&d=" + fechaSel} className={vistaSemana ? "" : "on"}>Día</Link>
+          <Link href={"/calendario?s=" + lunes + "&v=semana"} className={vistaSemana ? "on" : ""}>Semana</Link>
         </div>
+        {vistaSemana ? (
+          <>
+            <div className="leyenda">{Object.values(COLORES).map((t) => <span key={t.nombre}><i style={{ background: t.color }} />{t.nombre}</span>)}</div>
+            <div className="sem">
+              {dias7.map((f, i) => {
+                const lista = porDia.get(f) ?? [];
+                return (
+                  <div key={f} className={"sdia" + (f === hoy ? " hoy" : "")}>
+                    <div className="sdh"><span>{NOMBRES[i]}</span><b>{Number(f.slice(8, 10))}</b></div>
+                    {lista.length === 0 && <p className="mu sv">—</p>}
+                    {lista.map((c) => tarjeta(c, false))}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="tira">
+              {dias7.map((f, i) => {
+                const n = (porDia.get(f) ?? []).length;
+                return (
+                  <Link key={f} href={hrefDia(f)} className={(f === fechaSel ? "sel " : "") + (f === hoy ? "hoy" : "")} aria-label={NOMBRES[i] + " " + Number(f.slice(8, 10))}>
+                    <span>{NOMBRES[i].slice(0, 3)}</span>
+                    <b>{Number(f.slice(8, 10))}</b>
+                    <i>{Array.from({ length: Math.min(n, 4) }, (_, k) => <u key={k} />)}</i>
+                  </Link>
+                );
+              })}
+            </div>
+            <p className="dtit">{NOMBRES[iSel]} {Number(fechaSel.slice(8, 10))} de {MESES[Number(fechaSel.slice(5, 7)) - 1]} · {listaSel.length === 0 ? "sin sesiones" : listaSel.length === 1 ? "1 sesión" : listaSel.length + " sesiones"}</p>
+            <div className="dlist">
+              {listaSel.length === 0 && <p className="dvac">No hay sesiones este día.</p>}
+              {listaSel.map((c) => tarjeta(c, true))}
+            </div>
+          </>
+        )}
       </section>
     </>
   );
