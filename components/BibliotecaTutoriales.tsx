@@ -4,7 +4,7 @@ import { leerAjustes } from "@/lib/ajustes";
 import { miniaturaVideo } from "@/lib/miniatura";
 import { embedUrl } from "@/lib/video";
 import Portada from "@/components/Portada";
-import { agregarTutorial, eliminarTutorial } from "@/app/(app)/tutoriales/actions";
+import { agregarTutorial, editarTutorial, eliminarTutorial } from "@/app/(app)/tutoriales/actions";
 
 type Tut = { id: string; titulo: string; categoria: string; youtube_url: string };
 
@@ -29,6 +29,21 @@ export default async function BibliotecaTutoriales({ base, nombre, descripcion, 
     const t = q.toString();
     return base + (t ? "?" + t : "");
   };
+
+  // Formulario para editar un tutorial (solo administradores): vuelve a la misma categoría y vista.
+  const editar = (t: Tut) => (
+    <details className="adm" style={{ margin: "6px 14px 12px" }}>
+      <summary>✎ Editar</summary>
+      <form action={editarTutorial} className="fm">
+        <input type="hidden" name="id" value={t.id} />
+        <input type="hidden" name="volver" value={enlace({ v: undefined })} />
+        <label>Título<input name="titulo" defaultValue={t.titulo} required /></label>
+        <label>Categoría<input name="categoria" list="cats" defaultValue={t.categoria} /></label>
+        <label>Enlace del video (Vimeo o YouTube)<input type="text" name="youtube_url" defaultValue={t.youtube_url} required /></label>
+        <button className="btn s">Guardar cambios</button>
+      </form>
+    </details>
+  );
 
   return (
     <>
@@ -78,17 +93,20 @@ export default async function BibliotecaTutoriales({ base, nombre, descripcion, 
           {lista.map((t) => {
             const mini = minis.get(t.id);
             return (
-              <div key={t.id} className={"tut-fila" + (actual && actual.id === t.id ? " on" : "")}>
-                <Link href={enlace({ v: t.id })} className="tut-fl">
-                  <span className="tut-mini" style={mini ? { backgroundImage: "url(" + mini + ")" } : undefined}>▶</span>
-                  <span className="tut-tx"><b>{t.titulo}</b><small className="mu">{t.categoria}</small></span>
-                </Link>
-                {admin && (
-                  <form action={eliminarTutorial}>
-                    <input type="hidden" name="id" value={t.id} />
-                    <button className="btn g s">Eliminar</button>
-                  </form>
-                )}
+              <div key={t.id}>
+                <div className={"tut-fila" + (actual && actual.id === t.id ? " on" : "")}>
+                  <Link href={enlace({ v: t.id })} className="tut-fl">
+                    <span className="tut-mini" style={mini ? { backgroundImage: "url(" + mini + ")" } : undefined}>▶</span>
+                    <span className="tut-tx"><b>{t.titulo}</b><small className="mu">{t.categoria}</small></span>
+                  </Link>
+                  {admin && (
+                    <form action={eliminarTutorial}>
+                      <input type="hidden" name="id" value={t.id} />
+                      <button className="btn g s">Eliminar</button>
+                    </form>
+                  )}
+                </div>
+                {admin && editar(t)}
               </div>
             );
           })}
@@ -103,6 +121,7 @@ export default async function BibliotecaTutoriales({ base, nombre, descripcion, 
                   <div className="cov" style={mini ? { backgroundImage: "url(" + mini + ")" } : undefined} />
                   <div className="cb"><b>{t.titulo}</b><small className="mu">{t.categoria}</small></div>
                 </Link>
+                {admin && editar(t)}
                 {admin && (
                   <form action={eliminarTutorial} style={{ padding: "0 14px 14px" }}>
                     <input type="hidden" name="id" value={t.id} />
