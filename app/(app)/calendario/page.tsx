@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { perfilActual, permisos, hoyPY, ZONA } from "@/lib/sesion";
-import { leerAjustes } from "@/lib/ajustes";
-import Portada from "@/components/Portada";
 import { crearClase, eliminarClase, terminarSesion, reabrirSesion, crearFijo, guardarFijo, eliminarFijo } from "./actions";
 import { ocurrencias, type Fijo, type Ocurrencia } from "@/lib/horario";
 import SesionCard from "@/components/SesionCard";
@@ -21,7 +19,6 @@ const horaPY = (iso: string) => new Date(iso).toLocaleTimeString("es-PY", { time
 export default async function Calendario({ searchParams }: { searchParams: { s?: string; error?: string } }) {
   const perfil = await perfilActual();
   const perm = await permisos(perfil);
-  const aj = await leerAjustes();
   const hoy = hoyPY();
   // Semana (lunes a domingo) que contiene la fecha ?s=AAAA-MM-DD (por defecto, hoy).
   const base = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.s ?? "") ? (searchParams.s as string) : hoy;
@@ -32,13 +29,10 @@ export default async function Calendario({ searchParams }: { searchParams: { s?:
   const lunes = dias7[0], domingo = dias7[6];
   const fmtCorto = (f: string) => Number(f.slice(8, 10)) + " " + MESES[Number(f.slice(5, 7)) - 1].slice(0, 3);
 
-  const portada = <Portada url={aj.portada_calendario} clave="portada_calendario" ruta="/calendario" admin={perm.admin} titulo="Calendario" />;
-
   if (!perm.calendario) {
     return (
       <>
         <h1>Calendario</h1>
-        {portada}
         <section className="box">
           <div className="tag">Solo miembros con membresía activa</div>
           <p className="mu">El calendario de sesiones en vivo está disponible mientras tu membresía esté vigente. Escríbenos desde Ayuda y soporte para activarlo o renovarlo.</p>
@@ -75,7 +69,6 @@ export default async function Calendario({ searchParams }: { searchParams: { s?:
       <p className="sub">Horario de Paraguay · toca una sesión para ver los detalles.</p>
       {restringido && <p className="okmsg">Tu acceso gratuito incluye la sesión de Nueva York de los miércoles. Para ver y conectarte a todas las sesiones en vivo, hazte miembro VIP.</p>}
       {searchParams.error && <p className="alerta">{searchParams.error}</p>}
-      {portada}
 
       {perm.admin && (
         <>
