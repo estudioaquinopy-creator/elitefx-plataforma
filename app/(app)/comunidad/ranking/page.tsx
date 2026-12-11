@@ -29,7 +29,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
   const mes = /^\d{4}-(0[1-9]|1[0-2])$/.test(searchParams.m ?? "") && (searchParams.m as string) <= actual ? (searchParams.m as string) : actual;
   const previo = sumaMes(mes, -1);
   // Premios en USDT por puesto (1.º, 2.º y 3.º); el administrador puede cambiarlos. Por defecto 200, 100 y 50.
-  const premios = premiosRanking(aj.ranking_premios, mes, hoyPY());
+  const premios = premiosRanking(aj.ranking_premios, mes);
   const ptsCert = puntosCertificado(aj.ranking_pts_certificado);
   const ptsFoto = puntosFoto(aj.ranking_pts_foto);
   const ptsExness = puntosExness(aj.ranking_pts_exness);

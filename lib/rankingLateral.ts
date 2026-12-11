@@ -38,7 +38,7 @@ export async function rankingLateral(
     const pos = filas.findIndex((f) => f.user_id === perfil.id);
     return {
       mes, cierre: cierreISO(mes), modo,
-      top: filas.slice(0, premiosRanking(ajustes.ranking_premios, mes, hoy).length).map((f) => ({ nombre: f.nombre, puntos: f.puntos, yo: f.user_id === perfil.id })),
+      top: filas.slice(0, premiosRanking(ajustes.ranking_premios, mes).length).map((f) => ({ nombre: f.nombre, puntos: f.puntos, yo: f.user_id === perfil.id })),
       premios: premiosRanking(ajustes.ranking_premios, mes, hoy),
       yo: pos >= 0 ? { pos: pos + 1, puntos: filas[pos].puntos } : null,
     };
