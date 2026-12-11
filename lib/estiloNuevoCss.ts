@@ -61,6 +61,7 @@ html body input,html body textarea,html body select{border-radius:12px;backgroun
 /* Cabecera superior */
 html body .top{border-bottom:0!important;padding:18px 0!important}
 html body .search,html body .ico{background:var(--sf)!important;border:0!important;box-shadow:var(--sombra);border-radius:999px!important}
+html body .search input{padding:0 16px!important;min-height:38px!important}
 html body .ico{color:var(--mu)}
 html body .av{background:var(--ac)!important;color:#fff!important;border:0!important;box-shadow:var(--sombra)}
 html body .drop{background:var(--sf)!important;border:0!important;border-radius:18px!important;box-shadow:0 14px 40px rgba(0,0,0,.28)!important}
