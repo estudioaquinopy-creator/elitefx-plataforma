@@ -14,11 +14,11 @@ export default function TarjetaRanking({ d }: { d: Datos }) {
       <div className="hd"><h2>🏆 Ranking de {mes}</h2></div>
       <div className="tag" style={{ marginTop: 0 }}>Cierra en</div>
       <CuentaRanking cierre={d.cierre} />
-      {[0, 1, 2].map((i) => {
+      {d.premios.map((_, i) => {
         const f = d.top[i];
         return (
           <div key={i} className="ses" style={f?.yo ? { background: "var(--sf2)", borderRadius: 12, padding: "9px 10px", borderBottom: 0 } : { padding: "7px 0" }}>
-            <div className="dt" style={{ minWidth: 36 }}>{MEDALLA[i]}</div>
+            <div className="dt" style={{ minWidth: 36 }}>{MEDALLA[i] ?? (i + 1) + ".º"}</div>
             <div style={{ flex: 1, minWidth: 0 }}><b>{f ? f.nombre + (f.yo ? " (tú)" : "") : "—"}</b></div>
             {f && <b>{f.puntos} pts</b>}
             <small className="mu" style={{ marginLeft: 8, whiteSpace: "nowrap" }}>{d.premios[i]} USDT</small>

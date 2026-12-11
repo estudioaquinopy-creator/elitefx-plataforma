@@ -32,9 +32,15 @@ export function textoFecha(f: string): string {
   return DIAS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] + " " + d + " de " + MESES[m - 1];
 }
 
-// Premios en USDT del 1.º, 2.º y 3.º puesto a partir del ajuste "ranking_premios" (por defecto 200, 100 y 50).
-export function premiosRanking(texto: string | undefined | null): number[] {
+// Premios en USDT por puesto a partir del ajuste "ranking_premios".
+// Hasta el ranking de diciembre de 2026: 3 premios (por defecto 200, 100 y 50 = US$ 350).
+// Desde el ranking de ENERO de 2027 (el que corre desde el sábado siguiente al último viernes de diciembre): los mismos US$ 350 repartidos entre los 5 primeros
+// (por defecto 150, 100, 50, 30 y 20); si el ajuste guardado trae 5 valores, se usan esos. Los meses cerrados conservan sus 3 premios porque el cálculo depende del mes del ranking.
+// El ranking de enero ya corre desde el 26/12, pero los 5 premios rigen recién desde el 1 de enero de 2027 (hora de Paraguay, `hoy` = "AAAA-MM-DD").
+export const PREMIOS_5_DESDE = "2027-01-01";
+export function premiosRanking(texto: string | undefined | null, mes?: string, hoy?: string): number[] {
   const p = (texto ?? "").split(",").map((x) => Number(x.trim().replace(",", "."))).filter((n) => Number.isFinite(n) && n > 0);
+  if (mes && mes >= PREMIOS_5_DESDE.slice(0, 7) && (hoy ?? "") >= PREMIOS_5_DESDE) return p.length >= 5 ? p.slice(0, 5) : [150, 100, 50, 30, 20];
   return [p[0] ?? 200, p[1] ?? 100, p[2] ?? 50];
 }
 

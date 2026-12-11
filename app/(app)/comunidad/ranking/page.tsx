@@ -16,7 +16,7 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 const nombreMes = (m: string) => MESES[Number(m.slice(5, 7)) - 1] + " de " + m.slice(0, 4);
 const sumaMes = (m: string, d: number) => { const t = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + d; return Math.floor(t / 12) + "-" + String((t % 12) + 1).padStart(2, "0"); };
 const MEDALLA = ["🥇", "🥈", "🥉"];
-const PUESTOS = ["Primer puesto", "Segundo puesto", "Tercer puesto"];
+const PUESTOS = ["Primer puesto", "Segundo puesto", "Tercer puesto", "Cuarto puesto", "Quinto puesto"];
 
 export default async function Ranking({ searchParams }: { searchParams: { m?: string; error?: string } }) {
   const perfil = await perfilActual();
@@ -29,7 +29,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
   const mes = /^\d{4}-(0[1-9]|1[0-2])$/.test(searchParams.m ?? "") && (searchParams.m as string) <= actual ? (searchParams.m as string) : actual;
   const previo = sumaMes(mes, -1);
   // Premios en USDT por puesto (1.º, 2.º y 3.º); el administrador puede cambiarlos. Por defecto 200, 100 y 50.
-  const premios = premiosRanking(aj.ranking_premios);
+  const premios = premiosRanking(aj.ranking_premios, mes, hoyPY());
   const ptsCert = puntosCertificado(aj.ranking_pts_certificado);
   const ptsFoto = puntosFoto(aj.ranking_pts_foto);
   const ptsExness = puntosExness(aj.ranking_pts_exness);
@@ -114,7 +114,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
         <div className="tag" style={{ marginTop: 0 }}>Premios de {nombreMes(mes)}</div>
         {premios.map((n, i) => (
           <div key={i} className="ses" style={{ padding: "8px 0" }}>
-            <div className="dt" style={{ minWidth: 46 }}>{MEDALLA[i]}</div>
+            <div className="dt" style={{ minWidth: 46 }}>{MEDALLA[i] ?? (i + 1) + ".º"}</div>
             <div style={{ flex: 1 }}><b>{PUESTOS[i]}</b></div>
             <b style={{ fontSize: 18 }}>{n} USDT</b>
           </div>
@@ -136,7 +136,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
             <summary>Editar los premios</summary>
             <form action={guardarTextos} className="fm">
               <input type="hidden" name="ruta" value="/comunidad/ranking" />
-              <label>Premios en USDT del 1.º, 2.º y 3.º puesto, separados por coma<input name="ranking_premios" defaultValue={premios.join(", ")} placeholder="200, 100, 50" /></label>
+              <label>Premios en USDT por puesto, separados por coma (3 valores hasta diciembre de 2026; desde enero de 2027 son 5: 1.º a 5.º)<input name="ranking_premios" defaultValue={premios.join(", ")} placeholder={premios.length === 5 ? "150, 100, 50, 30, 20" : "200, 100, 50"} /></label>
               <label>Puntos por la foto de perfil (una vez)<input name="ranking_pts_foto" type="number" min={0} max={999} step={1} defaultValue={ptsFoto} /></label>
               <label>Puntos por validar la cuenta de Exness (una vez)<input name="ranking_pts_exness" type="number" min={0} max={999} step={1} defaultValue={ptsExness} /></label>
               <label>Puntos extra por un resultado de Exness confirmado<input name="ranking_pts_exness_res" type="number" min={0} max={999} step={1} defaultValue={ptsExnessRes} /></label>
@@ -175,7 +175,7 @@ export default async function Ranking({ searchParams }: { searchParams: { m?: st
                 {perm.admin ? <Link href={"/comunidad/ranking/revisar?u=" + f.user_id + "&m=" + mes} title="Revisar sus publicaciones y respuestas"><b>{f.nombre}</b> 🔍</Link> : <b>{f.nombre}{f.user_id === perfil.id ? " (tú)" : ""}</b>}{flecha(f.user_id)}{penalizados.has(f.user_id) && <span className="rkc dn" title={"Descuento interno por su puesto del mes anterior: −" + penalizados.get(f.user_id) + " % de sus puntos"}>−{penalizados.get(f.user_id)} %</span>}
                 <small className="mu" style={{ display: "block" }}>{f.resultados} resultados · {f.preguntas} preguntas · {f.respuestas} respuestas · {f.utiles} útiles · {f.likes} me gusta{f.certificados ? " · " + f.certificados + (f.certificados === 1 ? " certificado" : " certificados") : ""}{f.referidos ? " · " + f.referidos + (f.referidos === 1 ? " referido" : " referidos") : ""}</small>
               </div>
-              <span style={{ textAlign: "right" }}><b style={{ fontSize: 18 }}>{f.puntos} pts</b>{i < 3 && <small className="mu" style={{ display: "block" }}>{premios[i]} USDT</small>}</span>
+              <span style={{ textAlign: "right" }}><b style={{ fontSize: 18 }}>{f.puntos} pts</b>{i < premios.length && <small className="mu" style={{ display: "block" }}>{premios[i]} USDT</small>}</span>
             </div>
           ))}
           {perm.admin || gratis ? null : yo && miPos >= 10 ? (
